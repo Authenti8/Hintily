@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Upstream website and download
+    url: https://meetinglyai.com
+    about: The original Meetingly releases.
+  - name: Upstream email support
+    url: mailto:support@aiprimetech.io
+    about: For the existing Meetingly-hosted account and billing service.

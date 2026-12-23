@@ -1,0 +1,24 @@
+[Unit]
+Description=Hintily relay (LLM gateway + Deepgram proxy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hintily
+Group=hintily
+WorkingDirectory=/opt/hintily-relay
+EnvironmentFile=/etc/hintily-relay.env
+ExecStart=/usr/bin/node /opt/hintily-relay/relay.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/hintily-relay
+AmbientCapabilities=
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
