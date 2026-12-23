@@ -62,7 +62,7 @@ fn read_frame(r: &mut impl Read) -> std::io::Result<Option<(u8, Vec<u8>)>> {
 }
 
 fn backend() -> i32 {
-    std::env::var("MEETINGLY_ASR_BACKEND").ok().and_then(|v| v.parse().ok()).unwrap_or(1) // 1 = CPU
+    std::env::var("HINTILY_ASR_BACKEND").or_else(|_| std::env::var("MEETINGLY_ASR_BACKEND")).ok().and_then(|v| v.parse().ok()).unwrap_or(1) // 1 = CPU
 }
 
 fn cpus() -> i64 {

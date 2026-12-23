@@ -1,7 +1,7 @@
 //! End-to-end self-check of the running app (the Electron app's smoke.ts, smaller): IGPT_SMOKE=1 starts the app on
 //! the given profile, waits for both windows, plays a speech file through on-device transcription as the other side
 //! of a call (no microphone), asks the AI once, takes a screenshot, prints SMOKE_REPORT {json} and quits.
-//!   IGPT_SMOKE=1 IGPT_SMOKE_WAV=<16 kHz mono 16-bit wav> MEETINGLY_USER_DATA=<temp dir> meetingly.exe
+//!   IGPT_SMOKE=1 IGPT_SMOKE_WAV=<16 kHz mono 16-bit wav> HINTILY_USER_DATA=<temp dir> hintily.exe
 
 use crate::app::App;
 use serde_json::{json, Value};
@@ -18,7 +18,7 @@ fn read_wav(path: &str) -> Option<Vec<i16>> {
 /// "stealth": false in the profile's settings, or the windows are left out of the capture). Then quits.
 fn shots(app: Arc<App>) {
     tauri::async_runtime::spawn(async move {
-        let dir = std::path::PathBuf::from(std::env::var("IGPT_SMOKE_SHOTS").unwrap_or_else(|_| std::env::temp_dir().join("meetingly-shots").to_string_lossy().into_owned()));
+        let dir = std::path::PathBuf::from(std::env::var("IGPT_SMOKE_SHOTS").unwrap_or_else(|_| std::env::temp_dir().join("hintily-shots").to_string_lossy().into_owned()));
         let _ = std::fs::create_dir_all(&dir);
         tokio::time::sleep(Duration::from_secs(4)).await;
         for tab in ["answers", "transcript", "settings"] {
@@ -64,7 +64,8 @@ pub fn start(app: Arc<App>) {
         let heard = Arc::new(Mutex::new(vec![]));
         let h = heard.clone();
         app.session.events.on("utterance", move |u| h.lock().unwrap().push(u["text"].as_str().unwrap_or("").to_string()));
-        match std::env::var("IGPT_SMOKE_WAV").ok().and_then(|p| read_wav(&p)) {
+        let wav = std::env::var("IGPT_SMOKE_WAV").ok();
+        match wav.as_deref().and_then(read_wav) {
             Some(speech) => {
                 let t0 = Instant::now();
                 match app.session.start().await {
@@ -93,6 +94,7 @@ pub fn start(app: Arc<App>) {
                     Err(e) => report["listenError"] = json!(e),
                 }
             }
+            None if wav.is_some() => report["listenError"] = json!("Could not read IGPT_SMOKE_WAV"),
             None => report["listen"] = json!("skipped (no IGPT_SMOKE_WAV)"),
         }
 
@@ -100,6 +102,7 @@ pub fn start(app: Arc<App>) {
         let t0 = Instant::now();
         app.chat.clone().send("Reply with the word OK.".into(), None).await;
         let last = app.chat.history().last().cloned();
+        let chat_ok = last.as_ref().is_some_and(|m| m.role == "assistant" && m.kind != "error" && !m.text.trim().is_empty());
         report["chat"] = json!({ "ms": t0.elapsed().as_millis() as u64, "kind": last.as_ref().map(|m| m.kind.clone()), "text": last.map(|m| m.text.chars().take(160).collect::<String>()) });
         report["plan"] = app.plan.state();
         report["cloud"] = app.cloud.state();
@@ -112,7 +115,11 @@ pub fn start(app: Arc<App>) {
         };
         report["settingsVersion"] = app.settings.view()["version"].clone();
         report["totalMs"] = json!(started.elapsed().as_millis() as u64);
-        let ok = report["windows"]["main"] == true && report["windows"]["chat"] == true && report["chat"]["kind"].is_string();
+        let listen_ok = wav.is_none() || (report["listenError"].is_null()
+            && report["utterances"].as_array().is_some_and(|utterances| !utterances.is_empty()));
+        let screenshot_ok = report["screenshot"]["jpegBytes"].as_u64().is_some_and(|bytes| bytes > 0);
+        let ok = report["windows"]["main"] == true && report["windows"]["chat"] == true
+            && chat_ok && listen_ok && screenshot_ok;
         report["ok"] = Value::Bool(ok);
         println!("SMOKE_REPORT {report}");
         crate::info!("smoke", "{report}");

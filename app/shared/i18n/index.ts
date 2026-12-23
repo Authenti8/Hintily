@@ -10,7 +10,7 @@ import { CATALOGS } from "./catalogs"
 
 let locale: LanguageCode = "en"
 
-/** The interface language: the user's choice, or the system's when it is one Meetingly speaks. */
+/** The interface language: the user's choice, or the system's when it is one Hintily speaks. */
 export function resolveLocale(preference: LanguageCode | "auto", system: string): LanguageCode {
   if (preference !== "auto" && LANGUAGES.some((l) => l.code === preference)) return preference
   const base = system.toLowerCase().split(/[-_]/)[0]

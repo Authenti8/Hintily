@@ -9,7 +9,6 @@ use crate::i18n::{self, t, tv};
 use crate::llm::Llm;
 use crate::logger::{Level, Logger};
 use crate::meetings::MeetingStore;
-use crate::own_key::{OwnKeyInput, OwnKeyService};
 use crate::plan::PlanService;
 use crate::reports::ReportGenerator;
 use crate::session::{RecordingSession, SessionDeps};
@@ -19,7 +18,6 @@ use crate::transcript_files::TranscriptAutosave;
 use crate::windows::{WindowManager, SUGGESTIONS_WIDTH};
 use serde_json::{json, Map, Value};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -39,7 +37,6 @@ pub struct App {
     pub session: Arc<RecordingSession>,
     pub cloud: Arc<CloudSync>,
     pub plan: Arc<PlanService>,
-    pub own_key: Arc<OwnKeyService>,
     pub reports: Arc<ReportGenerator>,
     pub windows: Arc<WindowManager>,
     pub asr_model: Arc<AsrModel>,
@@ -47,7 +44,6 @@ pub struct App {
     pub autosave: Arc<TranscriptAutosave>,
     audio: Mutex<Option<AudioCapture>>,
     last_transcript: Arc<Mutex<Option<PathBuf>>>,
-    own_key_pending: AtomicBool,
     last_shortcuts: Mutex<String>,
 }
 
@@ -61,13 +57,13 @@ fn platform() -> &'static str {
     }
 }
 
-/// <userData>: the same folder the Electron app used (%APPDATA%\Meetingly, ~/Library/Application Support/Meetingly,
-/// ~/.config/Meetingly), so an existing install keeps its settings, meetings, account link and speech model.
+/// <userData>: the same folder the Electron app used (%APPDATA%\Hintily, ~/Library/Application Support/Hintily,
+/// ~/.config/Hintily), so an existing install keeps its settings, meetings, account link and speech model.
 pub fn user_data_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("MEETINGLY_USER_DATA") {
+    if let Ok(dir) = std::env::var("HINTILY_USER_DATA").or_else(|_| std::env::var("MEETINGLY_USER_DATA")) {
         return PathBuf::from(dir);
     }
-    dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Meetingly")
+    dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Hintily")
 }
 
 const EDITABLE: [&str; 14] = [
@@ -99,26 +95,43 @@ impl App {
     /// Builds every service and wires them together. Runs inside Tauri's setup.
     pub fn start(handle: &AppHandle, bridge: String) -> Result<Arc<App>, String> {
         let user_data = user_data_dir();
-        Logger::new(user_data.join("logs").join("meetingly.log"), Level::parse(&std::env::var("IGPT_LOG_LEVEL").unwrap_or_default())).install();
+        Logger::new(user_data.join("logs").join("hintily.log"), Level::parse(&std::env::var("IGPT_LOG_LEVEL").unwrap_or_default())).install();
         let version = handle.package_info().version.to_string();
         crate::info!("app", "starting {version} {} (Rust)", platform());
         let locale = std::env::var("IGPT_SMOKE_LOCALE").ok().or_else(sys_locale::get_locale).unwrap_or_else(|| "en".into());
         let settings = Arc::new(SettingsStore::new(user_data.join("settings.json"), Meta { version, platform: platform().into(), locale }));
         i18n::set_locale(&settings.ui_locale());
-        crate::secret_box::init(user_data.clone());
-        crate::secret_box::seal_legacy(&settings);
 
         let llm = Arc::new(Llm::new(settings.clone()));
         let meetings = Arc::new(MeetingStore::new(user_data.join("meetings.json")));
         let reports = ReportGenerator::new(llm.clone(), meetings.clone(), settings.clone());
-        let model_dir = std::env::var("MEETINGLY_MODEL_DIR").map(PathBuf::from).unwrap_or_else(|_| user_data.join("models"));
+        let model_dir = std::env::var("HINTILY_MODEL_DIR").or_else(|_| std::env::var("MEETINGLY_MODEL_DIR"))
+            .map(PathBuf::from).unwrap_or_else(|_| user_data.join("models"));
         let asr_model = AsrModel::new(model_dir.clone(), &ASR_MODEL);
         let refine = RefineModels::new(model_dir);
-        let lib_dir = handle.path().resource_dir().map(|d| d.join("transcribe")).ok().filter(|d| d.join(if cfg!(windows) { "transcribe.dll" } else if cfg!(target_os = "macos") { "libtranscribe.dylib" } else { "libtranscribe.so" }).exists());
-        crate::local_asr::set_native_lib_dir(lib_dir.unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("vendor").join("transcribe").join(dev_platform_dir())));
+        let dev_lib_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..").join("vendor").join("transcribe").join(dev_platform_dir());
+        let lib_name = if cfg!(windows) {
+            "transcribe.dll"
+        } else if cfg!(target_os = "macos") {
+            "libtranscribe.dylib"
+        } else {
+            "libtranscribe.so"
+        };
+        let bundled_lib_dir = handle.path().resource_dir().ok()
+            .map(|d| d.join("transcribe"))
+            .filter(|d| d.join(lib_name).exists());
+        // A development build on an Intel Mac can have the default macOS (arm64) bundle resources copied into
+        // target/debug. The vendored directory for the running architecture is authoritative in development.
+        let lib_dir = if cfg!(debug_assertions) && dev_lib_dir.join(lib_name).exists() {
+            dev_lib_dir
+        } else {
+            bundled_lib_dir.unwrap_or(dev_lib_dir)
+        };
+        crate::local_asr::set_native_lib_dir(lib_dir);
 
-        // Each session is also a .txt in Documents/Meetingly.
-        let transcripts = dirs::document_dir().unwrap_or_else(|| user_data.clone()).join("Meetingly");
+        // Each session is also a .txt in Documents/Hintily.
+        let transcripts = dirs::document_dir().unwrap_or_else(|| user_data.clone()).join("Hintily");
         let autosave = TranscriptAutosave::new(transcripts);
         let windows = Arc::new(WindowManager::new(handle.clone(), bridge));
         handle.manage(windows.clone());
@@ -184,7 +197,6 @@ impl App {
                 }
             }),
         );
-        let own_key = Arc::new(OwnKeyService::new(settings.clone()));
 
         let app = Arc::new(App {
             handle: handle.clone(),
@@ -196,7 +208,6 @@ impl App {
             session,
             cloud,
             plan,
-            own_key,
             reports,
             windows,
             asr_model,
@@ -204,7 +215,6 @@ impl App {
             autosave,
             audio: Mutex::new(None),
             last_transcript: last_transcript.clone(),
-            own_key_pending: AtomicBool::new(false),
             last_shortcuts: Mutex::new(String::new()),
         });
         app.wire_events();
@@ -449,8 +459,8 @@ impl App {
         self.plan.events.on("state", move |s| w9.broadcast("plan:state", s.clone()));
         let w10 = w.clone();
         self.windows.events.on("state", move |s| w10.broadcast("windows:state", s.clone()));
-        // Linking or unlinking, or an own key, changes the plan itself.
-        let identity = |s: &Settings| format!("{}|{}", s.cloud.as_ref().map(|c| c.token.clone()).unwrap_or_default(), if s.own_key.is_some() { "own" } else { "" });
+        // Linking or unlinking changes the plan itself.
+        let identity = |s: &Settings| s.cloud.as_ref().map(|c| c.token.clone()).unwrap_or_default();
         let last_identity = Mutex::new(identity(&self.settings.get()));
         let me = Arc::downgrade(self);
         self.settings.on_change(move |s, _| {
@@ -487,16 +497,15 @@ impl App {
                 &PredefinedMenuItem::separator(h)?,
                 &item("web", "Open web dashboard")?,
                 &item("guide", "Guide")?,
-                &item("ownkey", "Use your own API key…")?,
                 &item("logs", "Open the log folder")?,
                 &PredefinedMenuItem::separator(h)?,
-                &item("quit", "Quit Meetingly")?,
+                &item("quit", "Quit Hintily")?,
             ],
         )?;
         let key = self.settings.get().shortcuts.get("showToolbar").cloned().unwrap_or_default().replace("CommandOrControl", if cfg!(target_os = "macos") { "Cmd" } else { "Ctrl" });
         let me = Arc::downgrade(self);
         let icon = h.default_window_icon().cloned();
-        let mut builder = TrayIconBuilder::with_id("main").menu(&menu).tooltip(tv("Meetingly ({key} shows the toolbar)", &[("key", key)])).on_menu_event(move |app, event| {
+        let mut builder = TrayIconBuilder::with_id("main").menu(&menu).tooltip(tv("Hintily ({key} shows the toolbar)", &[("key", key)])).on_menu_event(move |app, event| {
             let Some(a) = me.upgrade() else { return };
             match event.id().as_ref() {
                 "show" => a.windows.center_main(),
@@ -511,7 +520,6 @@ impl App {
                     let page = if event.id().as_ref() == "guide" { "guide" } else { "" };
                     tauri::async_runtime::spawn(async move { cloud.open_web(page).await });
                 }
-                "ownkey" => a.open_own_key_form(),
                 "logs" => {
                     if let Some(f) = crate::logger::log_file() {
                         let _ = app.opener().reveal_item_in_dir(f);
@@ -526,13 +534,6 @@ impl App {
         }
         builder.build(h)?;
         Ok(())
-    }
-
-    /// The tray's "Use your own API key…": the panel on Answers with the own-key form open.
-    fn open_own_key_form(&self) {
-        self.own_key_pending.store(true, Ordering::SeqCst);
-        self.windows.show_panel("answers", false);
-        self.windows.send("chat", "ownkey:open", Value::Null);
     }
 
     /// Quitting mid-session saves it like Finish: the meeting and its .txt now, the report on the next start.
@@ -721,20 +722,6 @@ impl App {
                 self.cloud.open_web("billing").await;
                 ok
             }
-            "ownkey:models" => {
-                let input: OwnKeyInput = serde_json::from_value(arg(0)).map_err(|e| e.to_string())?;
-                Ok(json!(self.own_key.models(input).await?))
-            }
-            "ownkey:save" => {
-                let input: OwnKeyInput = serde_json::from_value(arg(0)).map_err(|e| e.to_string())?;
-                self.own_key.save(input).await?;
-                Ok(self.settings.view())
-            }
-            "ownkey:clear" => {
-                self.own_key.clear();
-                Ok(self.settings.view())
-            }
-            "ownkey:pending" => Ok(json!(self.own_key_pending.swap(false, Ordering::SeqCst))),
             other => Err(format!("Unknown IPC channel: {other}")),
         }
     }

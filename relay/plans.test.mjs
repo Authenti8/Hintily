@@ -45,7 +45,7 @@ test("relabelling a task can't escape the token ceiling", () => {
 test("messages point each plan one step up; Unlimited only hears about fair use", () => {
   assert.match(checkBudget("free", { ...zero, answers: 50 }, "answer").message, /50 free answers.*Upgrade for more/)
   assert.match(checkBudget("pro", { ...zero, answers: 300 }, "answer").message, /300 answers.*Upgrade to Unlimited/)
-  assert.match(checkBudget("guest", { ...zero, answers: 20 }, "answer").message, /Update Meetingly and sign in/)
+  assert.match(checkBudget("guest", { ...zero, answers: 20 }, "answer").message, /Update Hintily and sign in/)
   const unlimited = checkBudget("unlimited", { ...zero, answers: PLANS.unlimited.answers }, "answer").message
   assert.match(unlimited, /fair-use/)
   assert.doesNotMatch(unlimited, /Upgrade/)

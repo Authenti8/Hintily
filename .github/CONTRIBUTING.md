@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping make Meetingly better.
+Thanks for helping make Hintily better.
 
 ## Setup
 

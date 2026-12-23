@@ -1,5 +1,5 @@
 // Daily budgets per plan (UTC day). The account service decides the plan; this file decides what it buys.
-// The dashboard's Plan page shows these numbers too (meetingly-cloud lib/app-types.ts PLAN_ROWS): keep in step.
+// The dashboard's Plan page shows these numbers too (hintily-cloud lib/app-types.ts PLAN_ROWS): keep in step.
 // rpm = requests per minute per account; concurrent = requests at once; audioMinutes = cloud transcription
 // (Deepgram), which only Unlimited includes: every other plan transcribes on the user's computer.
 
@@ -83,7 +83,7 @@ const HOURS = (n) => `${Math.round((n * 20) / 3600 * 10) / 10}` // one listening
 
 /** Null when the request may go ahead; otherwise the 429 code and the message the app shows. */
 const UPGRADE = {
-  guest: " Update Meetingly and sign in to keep going.",
+  guest: " Update Hintily and sign in to keep going.",
   free: " Upgrade for more.",
   lite: " Upgrade to Pro for more.",
   pro: " Upgrade to Unlimited for more.",

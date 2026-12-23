@@ -1,14 +1,16 @@
-<p align="center"><b>При поддержке <a href="https://aiprimetech.io">AI Prime Tech</a></b>: AI API-шлюз с недорогим доступом к Claude API и Codex API. Один ключ для Claude Code, Codex CLI и моделей GPT.</p>
+<p align="center">Hintily is based on the open-source <a href="https://github.com/iskandaryv/meetingly-ai">Meetingly project</a> (Apache-2.0).</p>
 
 <div align="center">
 
-<img src="docs/logo.png" width="84" alt="Meetingly logo" />
+<img src="docs/logo.png" width="120" alt="Hintily logo" />
 
-# Meetingly: open-source AI-ассистент для собеседований и помощник на встречах
+# Hintily: open-source AI-ассистент для собеседований и помощник на встречах
 
 **Ответ — пока вопрос ещё задают.**
 
-Meetingly — бесплатный AI-ассистент с открытым исходным кодом для собеседований и онлайн-встреч на Windows, macOS и Linux. Он слушает Zoom, Google Meet, Microsoft Teams или любой другой звонок, расшифровывает речь на вашем компьютере и выводит ответ на экран сразу после вопроса. Используйте бесплатный тариф (50 ответов в неделю, без карты) или подключите собственный ключ OpenAI, OpenRouter или Ollama. Бесплатная альтернатива Cluely, Interview Coder, Final Round AI, LockedIn AI и Parakeet AI.
+> Hintily is a rebranded desktop app. The hosted account service, pricing information, downloads and guides linked below belong to the upstream Meetingly project. Hintily’s own account, billing and release infrastructure is pending. AI requests use a Hintily-managed relay configured with OpenAI.
+
+Hintily is a free, open-source AI assistant for job interviews and live meetings on Windows, macOS and Linux. It listens to Zoom, Google Meet, Microsoft Teams or any other call, transcribes it on your own computer and puts the answer on screen the moment a question is asked. The application uses a managed AI relay, configured by the service operator. A free alternative to Cluely, Interview Coder, Final Round AI, LockedIn AI and Parakeet AI.
 
 <p align="center"><!-- languages --><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
@@ -24,15 +26,14 @@ Meetingly — бесплатный AI-ассистент с открытым и�
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555)
 ![Speech recognition](https://img.shields.io/badge/speech_recognition-on--device-8a5cf6)
 ![Languages](https://img.shields.io/badge/languages-28-0a7ea4)
-![Own key](https://img.shields.io/badge/own_API_key-OpenAI%20%7C%20OpenRouter%20%7C%20Ollama-2ea44f)
 
-<img src="docs/demo.gif" width="880" alt="Meetingly answering interview questions as they are asked, with suggested questions on the left" />
+<img src="docs/demo.gif" width="880" alt="Hintily answering interview questions as they are asked, with suggested questions on the left" />
 
 </div>
 
 ## Практические руководства
 
-[Начало работы](https://meetinglyai.com/blog/ai-meeting-assistant-without-bot/) · [Локальные и облачные потоки данных](https://meetinglyai.com/blog/local-vs-cloud-transcription/) · [Настройка Ollama](https://meetinglyai.com/blog/meetingly-ollama-setup/) · [Шаблон заметок встречи](https://meetinglyai.com/blog/meeting-notes-template/)
+[Get started](https://meetinglyai.com/blog/ai-meeting-assistant-without-bot/) · [Local and cloud data flows](https://meetinglyai.com/blog/local-vs-cloud-transcription/) · [Meeting notes template](https://meetinglyai.com/blog/meeting-notes-template/)
 
 ## Возможности
 
@@ -43,11 +44,11 @@ Meetingly — бесплатный AI-ассистент с открытым и�
 - **Анализ экрана.** Один клик считывает то, что на экране (задачу по коду, слайд, вопрос), и отвечает.
 - **Защита контента при демонстрации экрана.** Использует защиту ОС на Windows и macOS. Некоторые способы захвата всё равно могут включить окно; Linux не предлагает такой же защиты.
 - **Отчёты по встречам.** Каждая встреча заканчивается кратким итогом, решениями, задачами и последующими шагами.
-- **Транскрипты сохраняются как текстовые файлы.** Каждый сеанс сохраняется в *Documents/Meetingly* как обычный файл .txt с репликами You и Them, поэтому Meetingly также работает как бесплатное приложение для транскрибации — без AI и аккаунта.
-- **Свой API-ключ — или ни одного нашего.** Используйте бесплатный план или подключите Meetingly к OpenAI, OpenRouter, локальной модели Ollama или любому OpenAI-совместимому endpoint.
-- **Обновляется сам** на Windows, macOS и Linux — никогда во время звонка.
+- **Транскрипты сохраняются как текстовые файлы.** Каждый сеанс сохраняется в *Documents/Hintily* как обычный файл .txt с репликами You и Them, поэтому Hintily также работает как бесплатное приложение для транскрибации — без AI и аккаунта.
+- **Managed OpenAI answers.** The relay handles provider credentials, models and usage limits.
+- **Automatic updates** are supported when a Hintily release feed is configured. Updates are deferred during active calls.
 
-**Работает с** Zoom, Google Meet, Microsoft Teams, Slack huddles, Discord, Webex и любым другим приложением, которое воспроизводит звонок на вашем компьютере. Бот не подключается к встрече: Meetingly слушает аудио вашего компьютера.
+**Работает с** Zoom, Google Meet, Microsoft Teams, Slack huddles, Discord, Webex и любым другим приложением, которое воспроизводит звонок на вашем компьютере. Бот не подключается к встрече: Hintily слушает аудио вашего компьютера.
 
 ## Для чего его используют
 
@@ -56,9 +57,9 @@ Meetingly — бесплатный AI-ассистент с открытым и�
 - **Продажи и звонки с клиентами.** Ответ на вопрос клиента, пока он ещё говорит, и отчёт со следующими шагами после звонка.
 - **Встречи и лекции.** Живая расшифровка на 28 языках, предлагаемые вопросы и резюме с решениями и задачами.
 
-## Два способа использовать
+## Upstream plan reference
 
-**Бесплатный аккаунт.** Нажмите *Sign up free* на панели: 50 AI-ответов в неделю, карта не нужна. Instructions (ваше резюме, описание вакансии), настройки и отчёты о встречах хранятся в [веб-панели](https://account.meetinglyai.com) и синхронизируются на всех компьютерах.
+The original upstream project offers the following plans. Hintily’s account and billing service will define its own customer access.
 
 | | Бесплатно | Lite | Pro |
 |---|---|---|---|
@@ -70,29 +71,29 @@ Meetingly — бесплатный AI-ассистент с открытым и�
 | Отчёты о встречах | 1 в день | 5 в день | 20 в день |
 | Компьютеры | 1 | 1 | 2 |
 
-Оплатите картой, через SBP или криптовалютой на [странице плана](https://account.meetinglyai.com/dashboard/plan). Расскажите о Meetingly и получите Pro бесплатно: см. [creator reward](https://meetinglyai.com/creators/).
+Upstream account billing and creator rewards are available through [Meetingly’s plan page](https://account.meetinglyai.com/dashboard/plan) and [creator program](https://meetinglyai.com/creators/).
 
-**Свой ключ, без аккаунта.** Откройте меню Meetingly (значок в трее рядом с часами) и выберите *Use your own API key…*, выберите провайдера, вставьте ключ и выберите модель. Ответы идут напрямую с вашего компьютера к этому провайдеру; через серверы Meetingly ничего не проходит, а лимиты — только у вашего провайдера.
+## Run the managed AI relay locally
 
-| Провайдер | API-адрес | Ключ |
-|---|---|---|
-| OpenAI | `https://api.openai.com/v1` | с platform.openai.com |
-| OpenRouter | `https://openrouter.ai/api/v1` | с openrouter.ai |
-| Ollama (полностью локально) | `http://localhost:11434/v1` | нет |
-| Любой OpenAI-совместимый вариант (LM Studio, vLLM, LiteLLM…) | его адрес `/v1` | если нужен |
+Copy `relay/relay.env.example` to `relay/.env` and configure `OPENAI_API_KEY`. For local development, set `HINTILY_LOCAL_DEV=1`, `HOST=127.0.0.1` and `TRUST_PROXY=0`. The local development plan supports automatic answers without a connected customer account.
 
-Версия 1.2.3 требует защищённое хранилище ключей ОС перед сохранением API-ключа. Существующие ключи в открытом виде переносятся, когда доступно защищённое хранилище; недоступное хранилище ключей не удаляет сохранённую настройку. Для анализа экрана нужна модель, принимающая изображения.
+```bash
+cd relay
+npm ci
+npm start
+```
 
-## Meetingly vs Cluely, Pluely, Interview Coder, Final Round AI, LockedIn AI и Parakeet AI
+The default desktop relay is `http://127.0.0.1:8090`. The operator can configure `DEFAULT_MODEL` in the relay environment. The OpenAI provider credential is stored only in the relay environment.
 
-| | **Meetingly** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
+## Upstream comparison with Cluely, Pluely, Interview Coder, Final Round AI, LockedIn AI and Parakeet AI
+
+| | **Meetingly (upstream)** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
 |---|---|---|---|---|---|---|---|
 | Цена | **Бесплатно**, Lite $9.99, Pro $19.99 / месяц | Бесплатный тариф, Pro $19.99 / месяц | Бесплатно со своими ключами, Pro от $15 / месяц, $120 навсегда | $299 / месяц или $799 навсегда | Pro от $25 / месяц | $54.99 / месяц или $39.99 / месяц при оплате каждые 3 месяца | €129.90 / месяц или кредиты |
 | Бесплатные AI-ответы без собственного ключа | **50 в неделю** | "Ограниченные AI-ответы" | — | Нет: для AI нужна подписка | Нет: для онлайн-сессий нужен Pro | — | Одна 10-минутная сессия |
 | Скрытие при демонстрации экрана | **На каждом плане; действуют ограничения ОС и способа захвата** | Только Pro + Undetectability, $149.99 / месяц | На каждом плане | На каждом плане | Pro | — | Платные планы |
 | Linux | **AppImage и .deb** | — | .deb | — | — | — | Только в Chrome |
 | Open source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |
-| Использование собственного API-ключа | **OpenAI, OpenRouter, Ollama…** | — | Да | — | — | — | — |
 | Распознавание речи на вашем компьютере | **Да, 28 языков** | — | — | — | — | — | — |
 
 <sub>С собственных сайтов продуктов (<a href="https://cluely.com/pricing">cluely.com/pricing</a>, <a href="https://pluely.com/pricing">pluely.com/pricing</a>, <a href="https://www.interviewcoder.co">interviewcoder.co</a>, <a href="https://www.finalroundai.com/pricing">finalroundai.com/pricing</a>, <a href="https://www.lockedinai.com/pricing">lockedinai.com/pricing</a>, <a href="https://www.parakeet-ai.com/pricing">parakeet-ai.com/pricing</a>), 5–11 октября 2026. — означает, что там не упомянуто.</sub>
@@ -106,17 +107,15 @@ Meetingly — бесплатный AI-ассистент с открытым и�
 ```mermaid
 flowchart LR
   A["Microphone + call audio"] -->|"Local transcription (default)"| B["On-device speech model"]
-  A -->|"Cloud transcription selected"| H["Meetingly relay → Deepgram"]
+  A -->|"Cloud transcription selected"| H["Hintily relay → Deepgram"]
   B --> C["Live transcript"]
   H --> C
-  C -->|"Hosted answers"| F["Meetingly relay + AI provider"]
-  C -->|"Own-model answers"| G["Your endpoint: local or cloud"]
+  C -->|"AI request"| F["Hintily relay + OpenAI"]
   F --> D["Answers, suggestions and reports"]
-  G --> D
   C -.->|"When account is connected"| S["Account sync"]
 ```
 
-При выборе локальной расшифровки аудио обрабатывается на вашем компьютере. При выборе облачной расшифровки аудио отправляется через ретранслятор в Deepgram. Для ответов AI используются соответствующий текст расшифровки, вопросы и запрошенные снимки экрана: через размещённый в облаке ретранслятор или провайдера либо напрямую через вашу конечную точку. Синхронизация подключённой учётной записи выполняется по отдельному каналу передачи данных.
+Audio is processed on your computer when local transcription is selected. Choosing cloud transcription sends audio through the relay to Deepgram. AI answers send relevant transcript text, questions and requested screenshots through the managed relay to OpenAI. Connected-account synchronization is a separate data path.
 
 ## Примечания по установке
 
@@ -124,7 +123,7 @@ flowchart LR
 
 - **Windows:** SmartScreen сообщит, что приложение не распознано. Нажмите *More info*, затем *Run anyway*.
 - **macOS:** откройте System Settings → Privacy & Security и нажмите *Open Anyway*. Держите приложение в Applications, чтобы оно могло обновляться самостоятельно.
-- **Linux:** выполните `chmod +x Meetingly-linux.AppImage` и запустите его или установите .deb.
+- **Linux:** `chmod +x Meetingly-linux.AppImage` and run it, or install the .deb.
 
 ## Разработка
 
@@ -136,13 +135,13 @@ npm install
 npm run fetch:asr                               # speech engine for your platform
 npx vite build --config vite.tauri.config.mts   # the interface
 cd src-tauri
-cargo run                                       # the app
+cargo run                                       # Hintily
 ```
 
 | Команда | Что делает |
 |---|---|
 | `cargo test --lib` (в `app/src-tauri`) | Модульные тесты Rust, включая тесты автоответов |
-| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | Запустить приложение с временным профилем, проверить окна, транскрипцию, AI и снимки экрана, затем выйти |
+| `IGPT_SMOKE=1 HINTILY_USER_DATA=<temp folder> cargo run` | Запустить приложение с временным профилем, проверить окна, транскрипцию, AI и снимки экрана, затем выйти |
 | `npx @tauri-apps/cli build` | Собрать установщик для этого компьютера (сборки для всех платформ выполняются в GitHub Actions) |
 | `npm test` | Тесты интерфейса и общего кода |
 
@@ -154,35 +153,39 @@ relay/          the small Node service behind the hosted plans (holds the API ke
 docs/           images for this page
 ```
 
+## Local configuration
+
+Hintily uses its own `Hintily` application-data folder and `Documents/Hintily` for transcripts. Use `HINTILY_USER_DATA` or `HINTILY_MODEL_DIR` to select a different location. Use `HINTILY_RELAY_URL` and `HINTILY_ACCOUNT_URL` to configure the managed relay and account service; their development defaults are localhost ports 8090 and 8091. Automatic updates require a configured `HINTILY_UPDATE_URL`; Tauri updates also require the new signing public key (`HINTILY_UPDATE_PUBKEY` or a release-specific Tauri config). The Windows Electron-to-Tauri installer bridge requires `HINTILY_RUST_BRIDGE_URL`.
+
 ## FAQ
 
-### Meetingly бесплатный?
+### Hintily бесплатный?
 
-Да. Бесплатный тариф включает 50 AI-ответов в неделю без карты на одном компьютере. С собственным API-ключом ограничений Meetingly нет. Исходный код открыт по лицензии Apache-2.0.
+The code is open source under Apache-2.0. The managed relay applies plan limits; Hintily’s commercial pricing is pending.
 
-### Meetingly — альтернатива Cluely?
+### Hintily — альтернатива Cluely?
 
-Да. Он делает то же самое (живые ответы в оверлее во время звонка), при этом он open source, также работает на Linux, скрывается при демонстрации экрана на бесплатном плане и работает с вашим API-ключом или локальной моделью.
+Yes. It does the same job (live answers in an overlay during a call), and it is open source, runs on Linux too, hides from screen sharing on the free plan and uses a managed AI relay.
 
 ### Он работает с Zoom, Google Meet и Microsoft Teams?
 
-Да, как и с любым другим приложением для звонков. Meetingly захватывает звук компьютера (loopback на Windows, перехват аудио на macOS 14.6 и новее, устройства мониторинга PulseAudio на Linux), поэтому к встрече ничего не подключается и собеседники не видят бота.
+Да, как и с любым другим приложением для звонков. Hintily захватывает звук компьютера (loopback на Windows, перехват аудио на macOS 14.6 и новее, устройства мониторинга PulseAudio на Linux), поэтому к встрече ничего не подключается и собеседники не видят бота.
 
 ### Он скрыт при демонстрации экрана? Его невозможно обнаружить?
 
-На Windows и macOS окна используют защиту ОС от захвата экрана, поэтому при демонстрации экрана и в записях они обычно не видны. Некоторые способы захвата всё равно могут их включить, в Linux такой защиты нет, а Meetingly не создан для обхода прокторингового ПО. Ни один инструмент не может честно обещать, что его невозможно обнаружить.
+На Windows и macOS окна используют защиту ОС от захвата экрана, поэтому при демонстрации экрана и в записях они обычно не видны. Некоторые способы захвата всё равно могут их включить, в Linux такой защиты нет, а Hintily не создан для обхода прокторингового ПО. Ни один инструмент не может честно обещать, что его невозможно обнаружить.
 
 ### Может ли он помочь на coding interviews?
 
-Да. Анализ экрана делает скриншот только по вашему нажатию, считывает задачу (LeetCode, HackerRank, CoderPad, Codility или любой редактор) и отвечает подходом и кодом. При использовании собственного ключа выберите модель, которая принимает изображения.
+Yes. Screen analysis takes a screenshot only when you press it, reads the task (LeetCode, HackerRank, CoderPad, Codility or any editor) and answers with an approach and code. The relay uses a model that accepts images.
 
 ### Можно ли использовать его только для транскрибации, без AI?
 
-Да. Нажмите Listen, и Meetingly транскрибирует звонок на вашем компьютере на 28 языках без ограничения по времени, сохраняя каждый сеанс как файл .txt в *Documents/Meetingly*. Живые подсказки и автоответ отключены; единственный автоматически выполняемый этап с AI — отчёт в конце встречи.
+Да. Нажмите Listen, и Hintily транскрибирует звонок на вашем компьютере на 28 языках без ограничения по времени, сохраняя каждый сеанс как файл .txt в *Documents/Hintily*. Живые подсказки и автоответ отключены; единственный автоматически выполняемый этап с AI — отчёт в конце встречи.
 
 ### Может ли он работать полностью офлайн?
 
-Распознавание речи уже работает на вашем компьютере: NVIDIA Nemotron (около 560 МБ) и модель, которая переписывает каждое предложение на языке вашей встречи (550–650 МБ); каждая из них загружается один раз. Направьте ответы в локальную модель Ollama — и данные не покинут ваш компьютер.
+Speech recognition already runs on your computer: NVIDIA Nemotron (about 560 MB) plus the model that rewrites each sentence in your meeting language (550 to 650 MB), each downloaded once. AI answers require the managed relay and its OpenAI connection.
 
 ### Какие языки он поддерживает?
 
@@ -202,11 +205,11 @@ docs/           images for this page
 
 Вклады приветствуются, см. [CONTRIBUTING](.github/CONTRIBUTING.md). Вопросы безопасности: [SECURITY](.github/SECURITY.md).
 
-Если Meetingly вам помогает, ⭐ поможет другим людям найти его.
+Если Hintily вам помогает, ⭐ поможет другим людям найти его.
 
-## Спонсор
+## Upstream service
 
-Бесплатный план Meetingly работает на **[AI Prime Tech](https://aiprimetech.io)** — AI API-шлюзе для моделей Claude, Codex и GPT: недорогой доступ к Claude API и Codex API по одному ключу, с предоплатой или тарифом по времени, с руководствами по настройке Claude Code и Codex CLI.
+The original Meetingly hosted plan uses [AI Prime Tech](https://aiprimetech.io). Hintily now defaults to a local managed OpenAI relay while its own business layer is developed.
 
 <div align="center">
 <sub>Лицензия Apache-2.0.</sub>

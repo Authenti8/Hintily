@@ -1,8 +1,5 @@
 # Security
 
-Please report vulnerabilities privately to **support@aiprimetech.io**, not in a public issue.
-Include what you found and how to reproduce it. You'll get a reply within a few days.
+For vulnerabilities in the original Meetingly service, contact the upstream maintainer at **support@aiprimetech.io**. For Hintily-specific issues, report privately to the maintainer of this repository. Include reproduction steps.
 
-Meetingly keeps its provider keys on the server only: the desktop app ships with no API keys, and logs
-redact tokens automatically. If you use your own API key, it is stored on your computer, encrypted with the
-operating system's keychain (DPAPI, macOS Keychain, libsecret), and sent only to the endpoint you chose.
+Hintily keeps provider credentials on the managed relay. The desktop app carries a public client identifier and an account token, and sends AI requests to the relay. Keep the OpenAI key in the relay environment and out of application builds and version control.

@@ -1,6 +1,6 @@
 //! Step 1 spike: native audio capture. Opens the default microphone and the system sound (WASAPI loopback on
 //! Windows, a CoreAudio tap on macOS 14.6+) for a few seconds and reports only formats and levels. Nothing is kept.
-//!   meetingly.exe --audio-spike [seconds]
+//!   hintily.exe --audio-spike [seconds]
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use serde_json::{json, Value};

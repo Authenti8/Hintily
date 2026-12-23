@@ -1,4 +1,4 @@
-# Startup time and memory: Electron Meetingly 1.3.3 (packaged) vs the Tauri spike (release build).
+# Startup time and memory: Electron Hintily 1.3.3 (packaged) vs the Tauri spike (release build).
 # Each run: start the app, time until its first window is visible, wait 10 s, sum the memory of its whole process
 # tree, then kill the tree. Fresh, throwaway user data for Electron (no account, no model download).
 $ErrorActionPreference = "Stop"
@@ -56,21 +56,22 @@ function Measure-App([string]$label, [string]$exe, [string[]]$argv, [hashtable]$
   [pscustomobject]@{ App = $label; FirstWindowMs = $first; Processes = $count; WorkingSetMB = [math]::Round($ws); PrivateMB = [math]::Round($priv) }
 }
 
-$electron = "C:\Users\Administrator\scan\meetingly-ai\app\release\win-unpacked\Meetingly.exe"
-$tauri = "C:\Users\Administrator\scan\meetingly-ai-tauri\app\src-tauri\target\release\meetingly.exe"
+$appRoot = Join-Path $PSScriptRoot "..\.."
+$electron = Join-Path $appRoot "release\win-unpacked\Hintily.exe"
+$tauri = Join-Path $appRoot "src-tauri\target\release\hintily.exe"
 $results = @()
 for ($i = 1; $i -le 3; $i++) {
-  $dir = Join-Path $env:TEMP "meetingly-bench-$i"
+  $dir = Join-Path $env:TEMP "hintily-bench-$i"
   Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
   New-Item -ItemType Directory $dir | Out-Null
   Set-Content (Join-Path $dir "settings.json") '{"transcriptionEngine":"cloud"}'
-  $results += Measure-App "Electron 1.3.3" $electron @("--user-data-dir=$dir") @{}
+  $results += Measure-App "Electron" $electron @() @{ HINTILY_USER_DATA = $dir }
   # The Rust app on its own fresh profile (never the real one), same settings, no second-pass download.
-  $rust = Join-Path $env:TEMP "meetingly-bench-rust-$i"
+  $rust = Join-Path $env:TEMP "hintily-bench-rust-$i"
   Remove-Item -Recurse -Force $rust -ErrorAction SilentlyContinue
   New-Item -ItemType Directory $rust | Out-Null
   Set-Content (Join-Path $rust "settings.json") '{"transcriptionEngine":"cloud"}'
-  $results += Measure-App "Rust app" $tauri @() @{ MEETINGLY_USER_DATA = $rust; MEETINGLY_REFINE = "0" }
+  $results += Measure-App "Rust app" $tauri @() @{ HINTILY_USER_DATA = $rust; HINTILY_REFINE = "0" }
   Remove-Item -Recurse -Force $dir, $rust -ErrorAction SilentlyContinue
 }
 $results | Format-Table -AutoSize | Out-String -Width 200

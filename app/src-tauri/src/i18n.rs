@@ -27,7 +27,7 @@ static CATALOGS: LazyLock<HashMap<&'static str, HashMap<String, String>>> = Lazy
 
 static LOCALE: RwLock<String> = RwLock::new(String::new());
 
-/// The interface language: the user's choice, or the system's when Meetingly speaks it, else English.
+/// The interface language: the user's choice, or the system's when Hintily speaks it, else English.
 pub fn resolve_locale(preference: &str, system: &str) -> String {
     if preference != "auto" && crate::shared::is_language(preference) {
         return preference.to_string();

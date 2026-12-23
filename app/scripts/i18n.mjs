@@ -41,7 +41,7 @@ export function extract() {
   const sorted = [...out].filter((s) => s.trim()).sort()
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, "en.json"), JSON.stringify(sorted, null, 1) + "\n")
-  // The languages to translate into: the ones Meetingly transcribes (LANGUAGES in shared/types.ts).
+  // The languages to translate into: the ones Hintily transcribes (LANGUAGES in shared/types.ts).
   const langs = [...types.matchAll(/\{ code: "(\w+)", name: "([^"]+)"/g)].map((m) => ({ code: m[1], name: m[2] }))
   fs.writeFileSync(path.join(dir, "languages.json"), JSON.stringify(langs, null, 1) + "\n")
   return sorted

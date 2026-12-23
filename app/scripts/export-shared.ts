@@ -19,7 +19,6 @@ const out = {
   defaultPrompt: types.DEFAULT_PROMPT,
   defaultSettings: types.DEFAULT_SETTINGS,
   quickActions: types.QUICK_ACTIONS,
-  ownKeyPresets: types.OWN_KEY_PRESETS,
   cloudUrl: cloud.CLOUD_URL,
   cloudSettingKeys: cloud.CLOUD_SETTING_KEYS,
   invokeChannels: INVOKE_CHANNELS,

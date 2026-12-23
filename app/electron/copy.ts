@@ -2,8 +2,8 @@ import { BrowserWindow, Menu, type WebContents } from "electron"
 import { contextMenuTemplate, HAS_SELECTION_JS } from "./copy-menu"
 
 /**
- * Copies the selected text of the focused Meetingly window, if there is any. Ctrl+C is also a global
- * shortcut (Toggle chat by default), which Windows hands to Meetingly before the window sees the key,
+ * Copies the selected text of the focused Hintily window, if there is any. Ctrl+C is also a global
+ * shortcut (Toggle chat by default), which Windows hands to Hintily before the window sees the key,
  * so the shortcut handler copies here first and only toggles when nothing is selected.
  */
 export async function copyFocusedSelection(): Promise<boolean> {

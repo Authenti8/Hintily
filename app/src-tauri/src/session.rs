@@ -355,8 +355,8 @@ impl RecordingSession {
     fn engine_choice(&self) -> (String, bool, String) {
         let s = self.deps.settings.get();
         let language = crate::shared::language(&s.audio_language);
-        // Cloud transcription is part of Unlimited; on any other plan (or with only an own key) it stays here.
-        let cloud_allowed = (self.deps.cloud_transcription)() && !(s.own_key.is_some() && s.cloud.is_none());
+        // Cloud transcription is part of Unlimited; on any other plan it stays here.
+        let cloud_allowed = (self.deps.cloud_transcription)();
         let local = self.deps.asr_model.is_some() && (s.transcription_engine == "local" || !cloud_allowed || s.keep_meetings_local);
         let key = format!("{}:{}", language.code, if local { "local" } else { "cloud" });
         (if local { language.asr.clone() } else { language.deepgram.clone() }, local, key)

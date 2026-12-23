@@ -14,4 +14,5 @@ app/vendor/transcribe/
 app/src-tauri/target/
 app/src-tauri/gen/
 dist-tauri/
+relay/.local-data/
 node_modules

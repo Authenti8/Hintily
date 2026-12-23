@@ -1,7 +1,7 @@
-import { app, BrowserWindow, desktopCapturer, safeStorage, session as electronSession, shell } from "electron"
+import { app, BrowserWindow, desktopCapturer, session as electronSession, shell } from "electron"
 import fs from "node:fs"
 import path from "node:path"
-import { openOwnKeyForm, registerIpc } from "./ipc"
+import { registerIpc } from "./ipc"
 import { Logger, type LogLevel } from "./services/logger"
 import { captureScreen } from "./services/capture"
 import { ChatService } from "./services/chat"
@@ -18,8 +18,6 @@ import { setLocale } from "../shared/i18n"
 import { autoAnswerAllowed } from "../shared/types"
 import { SuggestionService } from "./services/suggestions"
 import { PlanService } from "./services/plan"
-import { OwnKeyService } from "./services/ownKey"
-import { keychainBox, sealLegacyOwnKey } from "./services/secretBox"
 import { ShortcutManager } from "./shortcuts"
 import { createTray } from "./tray"
 import { WindowManager } from "./windows/WindowManager"
@@ -29,7 +27,10 @@ import { moveToRust } from "./move-to-rust"
 
 // Smoke runs use their own profile so they neither collide with a running install
 // (single-instance lock) nor touch its settings and meetings.
-if (process.env.IGPT_SMOKE) app.setPath("userData", path.join(app.getPath("temp"), "igpt-smoke"))
+app.setName("Hintily")
+const dataOverride = process.env.HINTILY_USER_DATA || process.env.MEETINGLY_USER_DATA
+if (dataOverride) app.setPath("userData", dataOverride)
+else if (process.env.IGPT_SMOKE) app.setPath("userData", path.join(app.getPath("temp"), "hintily-smoke"))
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -44,7 +45,7 @@ function bootstrap(): void {
 
 
   const userData = app.getPath("userData")
-  const logger = new Logger(path.join(userData, "logs", "meetingly.log"), (process.env.IGPT_LOG_LEVEL as LogLevel) || "info")
+  const logger = new Logger(path.join(userData, "logs", "hintily.log"), (process.env.IGPT_LOG_LEVEL as LogLevel) || "info")
   captureConsole(logger)
   logger.info("app", "starting", { version: app.getVersion(), platform: process.platform, electron: process.versions.electron, packaged: app.isPackaged })
 
@@ -55,17 +56,16 @@ function bootstrap(): void {
     locale: (process.env.IGPT_SMOKE && process.env.IGPT_SMOKE_LOCALE) || app.getLocale()
   })
   setLocale(settings.uiLocale())
-  const box = keychainBox(safeStorage)
-  const llm = new Llm(settings, undefined, box)
+  const llm = new Llm(settings)
   const meetings = new MeetingStore(path.join(userData, "meetings.json"))
   const reports = new ReportGenerator({ llm, meetings, settings })
-  const modelDir = process.env.MEETINGLY_MODEL_DIR || path.join(userData, "models")
+  const modelDir = process.env.HINTILY_MODEL_DIR || process.env.MEETINGLY_MODEL_DIR || path.join(userData, "models")
   const asrModel = new AsrModel(modelDir)
   // The second pass: a more accurate model writes each finished utterance again (refine.ts).
   const refineModels = new RefineModels(modelDir)
   // Cloud transcription is part of Unlimited; every other plan transcribes on this computer.
-  // Each session is also a .txt in Documents/Meetingly (a temp folder for smoke runs): readable without an account.
-  const transcriptDir = process.env.IGPT_SMOKE ? path.join(userData, "transcripts") : path.join(app.getPath("documents"), "Meetingly")
+  // Each session is also a .txt in Documents/Hintily (a temp folder for smoke runs): readable without an account.
+  const transcriptDir = process.env.IGPT_SMOKE ? path.join(userData, "transcripts") : path.join(app.getPath("documents"), "Hintily")
   let lastTranscript: string | null = null
   // While listening, the transcript so far is saved every minute into the file Finish completes.
   const autosave = new TranscriptAutosave(transcriptDir, () => session.draft())
@@ -119,12 +119,11 @@ function bootstrap(): void {
     appVersion: app.getVersion(),
     // Smoke runs must never pop a browser on the desktop.
     openExternal: process.env.IGPT_SMOKE ? async () => {} : (url) => shell.openExternal(url),
-    cloudUrl: process.env.IGPT_CLOUD_URL || undefined
+    cloudUrl: process.env.HINTILY_ACCOUNT_URL || process.env.IGPT_CLOUD_URL || undefined
   })
   const shortcuts = new ShortcutManager({ settings, windows, session, chat, openWeb: () => void cloud.openWeb() })
   cloud.on("state", (s) => logger.info("cloud", `status ${s.status}`, { email: s.email, error: s.error }))
   const plan = new PlanService({ settings })
-  const ownKey = new OwnKeyService({ settings, box })
   plan.on("state", (s) => logger.info("plan", `${s.status} ${s.plan ?? ""}`, { answers: s.used?.answers, limit: s.limits?.answers }))
 
   let lastShortcuts = JSON.stringify(settings.get().shortcuts)
@@ -143,14 +142,9 @@ function bootstrap(): void {
   app.whenReady().then(() => {
     // The second pass, end to end on recordings: no windows, nothing on screen (smoke.ts).
     if (process.env.IGPT_SMOKE === "refine") return void runRefineSmoke({ asrModel, refineModels })
-    try {
-      sealLegacyOwnKey(settings, box)
-    } catch {
-      logger.warn("settings", "The existing API key needs an available OS keychain; the saved setting was retained.")
-    }
     if (process.platform === "darwin") app.dock?.hide()
     installSystemAudioHandler()
-    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, logger, cloud, plan, ownKey, transcripts })
+    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, logger, cloud, plan, transcripts })
     instrument({ logger, settings, session, chat, windows })
     applySettings()
     settings.onChange(applySettings)
@@ -165,8 +159,7 @@ function bootstrap(): void {
     createTray(windows, settings, {
       openWeb: (page) => void cloud.openWeb(page),
       openLogs: () => shell.showItemInFolder(logger.file),
-      openTranscripts,
-      ownKey: () => openOwnKeyForm(windows)
+      openTranscripts
     })
     shortcuts.register()
     if (!process.env.IGPT_SMOKE) {
@@ -215,9 +208,9 @@ function bootstrap(): void {
       prefetchRefine()
     }
 
-    // MEETINGLY_AUTOSTART=listen opens the live transcript and starts recording once the windows are up
+    // HINTILY_AUTOSTART=listen opens the live transcript and starts recording once the windows are up
     // (manual testing; the user stops it from the toolbar).
-    if (process.env.MEETINGLY_AUTOSTART === "listen" && !process.env.IGPT_SMOKE) {
+    if ((process.env.HINTILY_AUTOSTART ?? process.env.MEETINGLY_AUTOSTART) === "listen" && !process.env.IGPT_SMOKE) {
       setTimeout(() => {
         windows.showPanel("transcript")
         session.start().then(

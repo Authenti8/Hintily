@@ -51,7 +51,7 @@ export class DeepgramSocket extends EventEmitter {
       vad_events: "true",
       diarize: "true"
     })
-    const base = relayWsUrl(this.opts.relayUrl ?? process.env.IGPT_RELAY_URL ?? undefined)
+    const base = relayWsUrl(this.opts.relayUrl ?? process.env.HINTILY_RELAY_URL ?? process.env.IGPT_RELAY_URL ?? undefined)
     const ws = new WebSocket(`${base}/v1/listen?${params}`, {
       headers: { Authorization: `Bearer ${APP_TOKEN}`, "X-Device-Id": this.opts.deviceId, ...this.opts.headers }
     })
@@ -87,7 +87,7 @@ export class DeepgramSocket extends EventEmitter {
         clearTimeout(timer)
         const err = new Error(
           res.statusCode === 401
-            ? t("This build of Meetingly is no longer accepted by the server. Please update the app.")
+            ? t("This build of Hintily is no longer accepted by the server. Please update the app.")
             : res.statusCode === 429
               ? t("Daily transcription limit reached. Try again tomorrow.")
               : t("Transcription server refused the connection (HTTP {status})", { status: res.statusCode ?? "" })
@@ -158,7 +158,7 @@ export function parseDeepgramMessage(raw: string): TranscriptEvent | null {
 
 function describeSocketError(err: Error & { code?: string }): Error {
   if (["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ETIMEDOUT"].includes(err.code ?? "")) {
-    return new Error(t("Cannot reach the Meetingly server. Check your internet connection."))
+    return new Error(t("Cannot reach the Hintily server. Check your internet connection."))
   }
   return err
 }

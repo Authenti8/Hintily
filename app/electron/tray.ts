@@ -12,8 +12,6 @@ interface TrayActions {
   openLogs: () => void
   /** The folder with every finished session as a text file. */
   openTranscripts: () => void
-  /** The panel with the "use your own API key" form. */
-  ownKey: () => void
 }
 
 export function createTray(windows: WindowManager, settings: SettingsStore, actions: TrayActions): Tray {
@@ -28,7 +26,7 @@ export function createTray(windows: WindowManager, settings: SettingsStore, acti
   // Tooltip and menu follow the shortcut and the interface language, so rebuild them on settings changes.
   const refresh = () => {
     const key = settings.get().shortcuts.showToolbar.replace("CommandOrControl", process.platform === "darwin" ? "Cmd" : "Ctrl")
-    tray?.setToolTip(t("Meetingly ({key} shows the toolbar)", { key }))
+    tray?.setToolTip(t("Hintily ({key} shows the toolbar)", { key }))
     tray?.setContextMenu(
       Menu.buildFromTemplate([
         { label: t("Show toolbar"), click: () => windows.centerMain() },
@@ -38,10 +36,9 @@ export function createTray(windows: WindowManager, settings: SettingsStore, acti
         { type: "separator" },
         { label: t("Open web dashboard"), click: () => actions.openWeb() },
         { label: t("Guide"), click: () => actions.openWeb("guide") },
-        { label: t("Use your own API key…"), click: () => actions.ownKey() },
         { label: t("Open the log folder"), click: () => actions.openLogs() },
         { type: "separator" },
-        { label: t("Quit Meetingly"), click: () => app.quit() }
+        { label: t("Quit Hintily"), click: () => app.quit() }
       ])
     )
   }

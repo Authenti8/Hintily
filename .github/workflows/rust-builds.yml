@@ -1,8 +1,8 @@
 name: Rust builds
 
 # The Rust (Tauri) desktop app, app/src-tauri, for Windows, macOS (Apple Silicon and Intel) and Linux. Built on
-# demand (Actions → Rust builds → Run workflow). Each build carries its update signature (TAURI_SIGNING_PRIVATE_KEY,
-# the matching public key is in tauri.conf.json); publishing is a separate step.
+# demand (Actions → Rust builds → Run workflow). Update signing requires a Hintily signing key and release
+# configuration; publishing is a separate step.
 #
 # macOS builds are ad-hoc signed like the Electron ones: Gatekeeper asks the user to allow the app once.
 
@@ -25,21 +25,21 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
-            artifact: meetingly-rust-windows
+            artifact: hintily-rust-windows
             args: --bundles nsis
           - name: macOS (Apple Silicon)
             os: macos-15
-            artifact: meetingly-rust-mac-arm64
+            artifact: hintily-rust-mac-arm64
             target: aarch64-apple-darwin
             args: --bundles app,dmg --target aarch64-apple-darwin
           - name: macOS (Intel)
             os: macos-15
-            artifact: meetingly-rust-mac-x64
+            artifact: hintily-rust-mac-x64
             target: x86_64-apple-darwin
             args: --bundles app,dmg --target x86_64-apple-darwin --config src-tauri/tauri.mac-x64.conf.json
           - name: Linux
             os: ubuntu-24.04
-            artifact: meetingly-rust-linux
+            artifact: hintily-rust-linux
             args: --bundles appimage,deb
     runs-on: ${{ matrix.os }}
     defaults:
@@ -88,7 +88,7 @@ jobs:
         run: |
           cd src-tauri/target/${{ matrix.target }}/release/bundle/macos
           ARCH=$([ "${{ matrix.target }}" = "aarch64-apple-darwin" ] && echo arm64 || echo x64)
-          ditto -c -k --keepParent Meetingly.app "Meetingly-$(node -p "require('../../../../../../package.json').version")-$ARCH.zip"
+          ditto -c -k --keepParent Hintily.app "Hintily-$(node -p "require('../../../../../../package.json').version")-$ARCH.zip"
           ls -la
       - uses: actions/upload-artifact@v7
         with:

@@ -1,8 +1,8 @@
 /**
- * The account / sync service (account.meetinglyai.com). Separate from the AI relay.
- * Override for development with IGPT_CLOUD_URL (e.g. http://127.0.0.1:8091 over an ssh tunnel).
+ * Hintily's account / sync service. Separate from the AI relay.
+ * Override with HINTILY_ACCOUNT_URL (IGPT_CLOUD_URL remains a development alias).
  */
-export const CLOUD_URL = "https://account.meetinglyai.com"
+export const CLOUD_URL = "http://127.0.0.1:8091"
 
 export function cloudUrl(base?: string): string {
   return (base || CLOUD_URL).replace(/\/+$/, "")

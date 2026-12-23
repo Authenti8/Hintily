@@ -42,7 +42,7 @@ jobs:
       - name: Build the installed version
         run: |
           npm run build
-          ${{ matrix.package }}
+          ${{ matrix.package }} -c.publish.provider=generic -c.publish.url="$FEED"
           mkdir -p ../old && cp release/*.exe release/*.zip ../old/ 2>/dev/null || true
           ls -la ../old
           echo "OLD=$(node -p 'require("./package.json").version')" >> "$GITHUB_ENV"
@@ -52,7 +52,7 @@ jobs:
           rm -rf release
           npm version patch --no-git-tag-version
           npm run build
-          ${{ matrix.package }}
+          ${{ matrix.package }} -c.publish.provider=generic -c.publish.url="$FEED"
           mkdir -p ../feed
           cp release/latest*.yml ../feed/
           cp release/*.exe release/*.zip release/*.blockmap ../feed/ 2>/dev/null || true
@@ -64,12 +64,12 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
             # Through PowerShell: Git Bash would rewrite "/S" into a path and the installer would open its window.
-            powershell -NoProfile -Command "Start-Process -Wait -FilePath (Resolve-Path \"../old/Meetingly Setup ${OLD}.exe\") -ArgumentList /S"
-            ls "$LOCALAPPDATA/Programs/Meetingly" | head -5
-            echo "APP=$LOCALAPPDATA/Programs/Meetingly/Meetingly.exe" >> "$GITHUB_ENV"
+            powershell -NoProfile -Command "Start-Process -Wait -FilePath (Resolve-Path \"../old/Hintily Setup ${OLD}.exe\") -ArgumentList /S"
+            ls "$LOCALAPPDATA/Programs/Hintily" | head -5
+            echo "APP=$LOCALAPPDATA/Programs/Hintily/Hintily.exe" >> "$GITHUB_ENV"
           else
-            ditto -x -k "../old/Meetingly-${OLD}-arm64.zip" /Applications
-            echo "APP=/Applications/Meetingly.app/Contents/MacOS/Meetingly" >> "$GITHUB_ENV"
+            ditto -x -k "../old/Hintily-${OLD}-arm64.zip" /Applications
+            echo "APP=/Applications/Hintily.app/Contents/MacOS/Hintily" >> "$GITHUB_ENV"
           fi
 
       - name: Serve the update feed, start the old version and wait for it to update itself
@@ -81,16 +81,16 @@ jobs:
           curl -fsS "$FEED/$( [ "$RUNNER_OS" = "Windows" ] && echo latest.yml || echo latest-mac.yml )" | head -3
           version() {
             if [ "$RUNNER_OS" = "Windows" ]; then
-              powershell -NoProfile -Command "(Get-Item \"$LOCALAPPDATA\\Programs\\Meetingly\\Meetingly.exe\").VersionInfo.ProductVersion" 2>/dev/null | tr -d '\r'
+              powershell -NoProfile -Command "(Get-Item \"$LOCALAPPDATA\\Programs\\Hintily\\Hintily.exe\").VersionInfo.ProductVersion" 2>/dev/null | tr -d '\r'
             else
-              defaults read /Applications/Meetingly.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null
+              defaults read /Applications/Hintily.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null
             fi
           }
           running() {
-            if [ "$RUNNER_OS" = "Windows" ]; then tasklist | grep -qi "Meetingly.exe"; else pgrep -f "Meetingly.app/Contents/MacOS/Meetingly" > /dev/null; fi
+            if [ "$RUNNER_OS" = "Windows" ]; then tasklist | grep -qi "Hintily.exe"; else pgrep -f "Hintily.app/Contents/MacOS/Hintily" > /dev/null; fi
           }
           echo "installed: $(version)"
-          MEETINGLY_UPDATE_URL="$FEED" "$APP" > ../app.log 2>&1 &
+          HINTILY_UPDATE_URL="$FEED" "$APP" > ../app.log 2>&1 &
           for i in $(seq 1 120); do
             v=$(version)
             if [ "$v" = "$NEW" ] || [ "${v%.*}" = "${NEW}" ]; then
@@ -107,7 +107,7 @@ jobs:
         if: always()
         run: |
           cat ../feed.log || true
-          for f in "$APPDATA/Meetingly/logs/meetingly.log" "$HOME/Library/Application Support/Meetingly/logs/meetingly.log"; do
+          for f in "$APPDATA/Hintily/logs/hintily.log" "$HOME/Library/Application Support/Hintily/logs/hintily.log"; do
             [ -f "$f" ] && { echo "== $f"; grep -iE "updater|error" "$f" | tail -40; }
           done
           true

@@ -1,11 +1,11 @@
-# Meetingly relay
+# Hintily relay
 
-The small Node service behind Meetingly's free and Pro plans. It holds the AI provider key and the Deepgram key,
+The small Node service for AI requests, transcription and plan usage. It retains the upstream account protocol
+while Hintily's own business layer is developed. It holds the AI provider key and the Deepgram key,
 picks the model for each task and counts usage per account, so the desktop app ships with no provider keys and
 users configure nothing.
 
-You don't need it to run Meetingly yourself: with **your own API key** (in the panel: *Use your own API key*) the
-app talks straight to OpenAI, OpenRouter, Ollama or any OpenAI-compatible endpoint, and this relay is never called.
+The desktop sends AI requests to this relay. The operator configures OpenAI credentials in the relay environment, and customers rely on their account plan for access.
 
 ```
 GET  /health                     -> { ok, version, models, plans, guestUntil }
@@ -14,7 +14,7 @@ POST /v1/chat/completions        OpenAI-compatible; Authorization: Bearer <APP_T
 GET  /v1/listen (WebSocket)      Deepgram live passthrough; same auth via headers or ?token=&device=
 ```
 
-The public instance is `https://aiprimetech.io/igpt` (nginx strips the `/igpt/` prefix).
+The upstream public instance is `https://aiprimetech.io/igpt` (nginx strips the `/igpt/` prefix).
 
 **Accounts and plans.** Every request from app 1.1.0 on carries the user's account token (`X-Meetingly-Account`);
 the relay asks the account service (`GET /api/meetingly/entitlement`, cached 5 min) for the user and plan, and
@@ -46,17 +46,16 @@ models needs a restart, not an app release.
 ```bash
 cd relay
 npm ci
-cp relay.env.example .env    # fill UPSTREAM_BASE_URL, UPSTREAM_API_KEY, DEEPGRAM_API_KEY, APP_TOKEN
-set -a; . ./.env; set +a
-node relay.mjs               # http://127.0.0.1:8090/health
+cp relay.env.example .env    # set OPENAI_API_KEY and HINTILY_LOCAL_DEV=1
+npm start                    # http://127.0.0.1:8090/health
 npm test
 ```
 
-Point a development build at it with `IGPT_RELAY_URL=http://127.0.0.1:8090` (the app token must match
-`app/shared/relay.ts`). In production it runs as a systemd service (`meetingly-relay.service`) behind nginx
+The desktop defaults to `http://127.0.0.1:8090`; use `HINTILY_RELAY_URL` to change it. The app token must match
+`app/shared/relay.ts`. Local development requires `HINTILY_LOCAL_DEV=1`, loopback binding and disabled proxy trust. Production access requires an account. Deepgram is optional when using on-device speech recognition. In production it runs as a systemd service (`hintily-relay.service`) behind nginx
 (`nginx-location.conf`, `nginx-upgrade-map.conf`); `deploy.sh <ssh-host>` copies and restarts it.
 
 Install `nginx-safe-log.conf` in the nginx HTTP context before loading the server configuration, for example
-as `/etc/nginx/conf.d/00-meetingly-safe-log.conf`. The location file uses its `meetingly_relay_safe` format,
+as `/etc/nginx/conf.d/00-hintily-safe-log.conf`. The location file uses its `hintily_relay_safe` format,
 which omits query strings and referrers because WebSocket connection URLs can contain account credentials.
 Run `nginx -t` before reloading. Keep any older access logs restricted to privileged operators.

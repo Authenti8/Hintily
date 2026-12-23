@@ -101,7 +101,7 @@ impl CloudSync {
             meetings: meetings.clone(),
             app_version,
             open_external,
-            cloud_url: std::env::var("IGPT_CLOUD_URL").ok().filter(|s| !s.is_empty()),
+            cloud_url: std::env::var("HINTILY_ACCOUNT_URL").or_else(|_| std::env::var("IGPT_CLOUD_URL")).ok().filter(|s| !s.is_empty()),
             http: reqwest::Client::builder().connect_timeout(Duration::from_secs(20)).build().expect("http client"),
             state: Mutex::new(State { status: "off".into(), ..Default::default() }),
             events: Events::default(),
@@ -861,7 +861,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_report_landing_during_the_upload_is_sent_at_once_and_never_replaced_by_the_echo() {
-        let dir = std::env::temp_dir().join(format!("meetingly-cloud-{}-{}", std::process::id(), crate::chat::new_id()));
+        let dir = std::env::temp_dir().join(format!("hintily-cloud-{}-{}", std::process::id(), crate::chat::new_id()));
         let settings = Arc::new(SettingsStore::new(dir.join("settings.json"), Meta { version: "1".into(), platform: "win32".into(), locale: "en".into() }));
         let meetings = Arc::new(MeetingStore::new(dir.join("meetings.json")));
         meetings.save(Meeting { id: "long".into(), title: "long".into(), status: "processing".into(), full_transcript_text: "x".into(), ..Default::default() }, false);
@@ -895,7 +895,7 @@ mod tests {
     #[test]
     fn urls_and_times() {
         assert_eq!(urlencode("1.3.3 beta"), "1.3.3%20beta");
-        assert_eq!(cloud_url(None), "https://account.meetinglyai.com");
+        assert_eq!(cloud_url(None), "http://127.0.0.1:8091");
         assert_eq!(cloud_url(Some("http://127.0.0.1:8091/")), "http://127.0.0.1:8091");
         assert_eq!(parse_time("2026-12-04T13:17:00.000Z"), 1_796_390_220_000.0);
         assert_eq!(web_page("billing"), "/dashboard/plan");

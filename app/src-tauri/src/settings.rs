@@ -39,15 +39,6 @@ pub struct CloudAccount {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct OwnKey {
-    pub base_url: String,
-    pub model: String,
-    /// "enc:<base64>" sealed with the OS keychain, or empty for local endpoints without keys.
-    pub key: String,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub device_id: String,
     pub output_language: String,
@@ -65,7 +56,6 @@ pub struct Settings {
     pub active_prompt_id: Option<String>,
     pub shortcuts: std::collections::BTreeMap<String, String>,
     pub cloud: Option<CloudAccount>,
-    pub own_key: Option<OwnKey>,
     /// Anything else in the file is kept as it was.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -92,7 +82,6 @@ fn string_or(v: &Value, key: &str, fallback: &str) -> String {
 /// Same rules as normalize() in settings.ts, applied to whatever JSON was saved or sent.
 pub fn normalize(s: &Value) -> Settings {
     static DEVICE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9_-]{8,64}$").unwrap());
-    static HTTP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^https?://").unwrap());
     let defaults = &SHARED.default_settings;
 
     let saved: Vec<Value> = match s.get("prompts").and_then(Value::as_array) {
@@ -146,14 +135,6 @@ pub fn normalize(s: &Value) -> Settings {
         .get("cloud")
         .filter(|c| c.get("token").and_then(Value::as_str).map_or(false, |t| !t.is_empty()))
         .and_then(|c| serde_json::from_value::<CloudAccount>(c.clone()).ok());
-    let own_key = s.get("ownKey").and_then(|k| {
-        let base = k.get("baseUrl")?.as_str()?;
-        let model = k.get("model")?.as_str()?;
-        if !HTTP.is_match(base) || model.is_empty() {
-            return None;
-        }
-        Some(OwnKey { base_url: base.into(), model: model.into(), key: k.get("key").and_then(Value::as_str).unwrap_or("").into() })
-    });
     let lang = |key: &str| {
         let v = string_or(s, key, "en");
         if shared::is_language(&v) {
@@ -186,7 +167,6 @@ pub fn normalize(s: &Value) -> Settings {
         active_prompt_id: Some(active_prompt_id),
         shortcuts,
         cloud,
-        own_key,
         extra,
     }
 }
@@ -222,13 +202,13 @@ pub struct SettingsStore {
 impl SettingsStore {
     pub fn new(file: PathBuf, meta: Meta) -> SettingsStore {
         let store = SettingsStore { file, meta, data: Mutex::new(normalize(&SHARED.default_settings)), conflicts: Default::default(), listeners: Default::default() };
-        let mut data = store.load();
+        let (mut data, removed_legacy_key) = store.load();
         let fresh = data.device_id.is_empty();
         if fresh {
             data.device_id = uuid::Uuid::new_v4().simple().to_string();
         }
         *store.data.lock().unwrap() = data;
-        if fresh {
+        if fresh || removed_legacy_key {
             store.persist();
         }
         store
@@ -292,10 +272,6 @@ impl SettingsStore {
         if let Some(cloud) = v.get_mut("cloud").filter(|c| c.is_object()) {
             cloud["token"] = json!("");
         }
-        v["ownKey"] = match &s.own_key {
-            Some(k) => json!({ "baseUrl": k.base_url, "model": k.model, "hasKey": !k.key.is_empty() }),
-            None => Value::Null,
-        };
         v["version"] = json!(self.meta.version);
         v["platform"] = json!(self.meta.platform);
         v["uiLocale"] = json!(self.ui_locale());
@@ -303,7 +279,7 @@ impl SettingsStore {
         v
     }
 
-    fn load(&self) -> Settings {
+    fn load(&self) -> (Settings, bool) {
         if self.file.exists() {
             #[cfg(unix)]
             {
@@ -324,14 +300,15 @@ impl SettingsStore {
                     if v < 3 {
                         raw["autoAnswer"] = json!("off");
                     }
-                    return normalize(&merge(&SHARED.default_settings, &raw));
+                    let removed_legacy_key = raw.get("ownKey").is_some();
+                    return (normalize(&merge(&SHARED.default_settings, &raw)), removed_legacy_key);
                 }
                 Ok(_) => crate::error!("settings", "settings file is not an object, using defaults"),
                 Err(e) => crate::error!("settings", "failed to read settings, using defaults: {e}"),
             }
         }
         // A new install transcribes the system language, like the interface.
-        normalize(&merge(&SHARED.default_settings, &json!({ "audioLanguage": self.ui_locale() })))
+        (normalize(&merge(&SHARED.default_settings, &json!({ "audioLanguage": self.ui_locale() }))), false)
     }
 
     fn persist(&self) {
@@ -361,7 +338,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("meetingly-settings-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hintily-settings-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir.join("settings.json")
@@ -438,12 +415,12 @@ mod tests {
     }
 
     #[test]
-    fn view_hides_the_device_token_and_the_api_key() {
+    fn view_hides_the_device_token_and_discards_legacy_api_key() {
         let s = SettingsStore::new(tmp("view"), meta());
         s.update(&json!({ "cloud": { "url": "u", "token": "secret", "userId": "1", "email": "a@b", "linkedAt": 1 }, "ownKey": { "baseUrl": "https://x/v1", "model": "m", "key": "enc:abc" } }), Origin::Local);
         let v = s.view();
         assert_eq!(v["cloud"]["token"], "");
-        assert_eq!(v["ownKey"], json!({ "baseUrl": "https://x/v1", "model": "m", "hasKey": true }));
+        assert!(v.get("ownKey").is_none());
         assert_eq!(v["uiLocale"], "ru");
         assert!(!v.to_string().contains("secret") && !v.to_string().contains("enc:abc"));
     }

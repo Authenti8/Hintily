@@ -13,7 +13,7 @@ interface Deps {
   capture: () => Promise<Capture>
   /** Hide / restore the app's own windows around a capture when they are not content-protected. */
   hideForCapture?: () => () => void
-  /** Whether hands-free answering is available now (Pro, Unlimited or the user's own key); always, when not given. */
+  /** Whether hands-free answering is available now (Lite, Pro and Unlimited); always, when not given. */
   canAutoAnswer?: () => boolean
 }
 

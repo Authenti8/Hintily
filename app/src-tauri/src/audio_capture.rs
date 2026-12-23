@@ -155,7 +155,7 @@ impl Drop for AudioCapture {
 fn mic_error(e: &str) -> String {
     if e.to_lowercase().contains("denied") || e.contains("0x80070005") {
         if cfg!(target_os = "macos") {
-            t("Microphone access was denied. Allow Meetingly in System Settings → Privacy & Security → Microphone.")
+            t("Microphone access was denied. Allow Hintily in System Settings → Privacy & Security → Microphone.")
         } else {
             t("Microphone access was denied. Allow it in Windows Settings → Privacy → Microphone.")
         }
@@ -166,7 +166,7 @@ fn mic_error(e: &str) -> String {
 
 fn system_hint() -> String {
     if cfg!(target_os = "macos") {
-        t("System audio needs macOS 14.6 or newer and Screen & System Audio Recording permission for Meetingly (System Settings → Privacy & Security).")
+        t("System audio needs macOS 14.6 or newer and Screen & System Audio Recording permission for Hintily (System Settings → Privacy & Security).")
     } else if cfg!(target_os = "linux") {
         t("On Linux, pick the \"Monitor of …\" input device in Settings to capture system audio.")
     } else {

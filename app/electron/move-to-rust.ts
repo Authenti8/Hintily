@@ -8,19 +8,18 @@ import path from "node:path"
 import type { Logger } from "./services/logger"
 
 /**
- * 1.3.5 on Windows: the last Electron version. It moves the install to the Rust app (the same Meetingly, rebuilt
+ * 1.3.5 on Windows: the last Electron version. It moves the install to the Rust app (the same Hintily, rebuilt
  * smaller and faster) and removes itself. Settings, meetings, the account link and the speech model stay where they
- * are (%APPDATA%\Meetingly), and the Rust app reads them as they are.
+ * are (%APPDATA%\Hintily), and the Rust app reads them as they are.
  *
  *   1. downloads the Rust installer named in download/rust/bridge.json and checks its sha512;
  *   2. writes a small PowerShell script and quits; the script waits for this process to end,
  *   3. uninstalls this Electron copy silently (in place, so it finishes before the next step; app data is kept),
- *   4. installs the Rust app silently (per user, %LOCALAPPDATA%\Meetingly) and starts it.
+ *   4. installs the Rust app silently (per user, %LOCALAPPDATA%\Hintily) and starts it.
  *
  * Mac and Linux copies move through their usual update feeds (the Mac zip and the AppImage are the Rust app's).
  * Nothing happens in development, in the portable build, or while a meeting is being recorded.
  */
-const BRIDGE_URL = "https://meetinglyai.com/download/rust/bridge.json"
 const NOTICE_MS = 1500
 
 interface Bridge {
@@ -30,15 +29,17 @@ interface Bridge {
 
 export async function moveToRust(deps: { logger: Logger; isBusy: () => boolean; onInstalling: (version: string) => void }): Promise<void> {
   if (process.platform !== "win32" || !app.isPackaged || process.env.PORTABLE_EXECUTABLE_DIR) return
+  const bridgeUrl = process.env.HINTILY_RUST_BRIDGE_URL?.trim()
+  if (!bridgeUrl) return
   const { logger } = deps
   const installDir = path.dirname(process.execPath)
-  const uninstaller = path.join(installDir, "Uninstall Meetingly.exe")
+  const uninstaller = path.join(installDir, "Uninstall Hintily.exe")
   if (!fs.existsSync(uninstaller)) return logger.warn("move", `no uninstaller next to ${process.execPath}; staying on Electron`)
   try {
-    const res = await fetch(`${BRIDGE_URL}?t=${Date.now()}`)
+    const res = await fetch(`${bridgeUrl}?t=${Date.now()}`)
     if (!res.ok) throw new Error(`bridge.json: HTTP ${res.status}`)
     const bridge = (await res.json()) as Bridge
-    const setup = path.join(os.tmpdir(), `meetingly-rust-setup-${bridge.version}.exe`)
+    const setup = path.join(os.tmpdir(), `hintily-rust-setup-${bridge.version}.exe`)
     const download = await fetch(bridge.windows.url)
     if (!download.ok || !download.body) throw new Error(`${bridge.windows.url}: HTTP ${download.status}`)
     const hash = createHash("sha512")
@@ -54,7 +55,7 @@ export async function moveToRust(deps: { logger: Logger; isBusy: () => boolean; 
 
     // PowerShell single-quoted strings: only ' needs doubling.
     const q = (s: string) => `'${s.replace(/'/g, "''")}'`
-    const script = path.join(os.tmpdir(), "meetingly-move-to-rust.ps1")
+    const script = path.join(os.tmpdir(), "hintily-move-to-rust.ps1")
     const log = path.join(app.getPath("userData"), "logs", "move-to-rust.log")
     fs.writeFileSync(
       script,
@@ -67,7 +68,7 @@ export async function moveToRust(deps: { logger: Logger; isBusy: () => boolean; 
         `Start-Process -FilePath ${q(uninstaller)} -ArgumentList @('/S', ${q(`_?=${installDir}`)}) -Wait`,
         `Remove-Item -Recurse -Force -ErrorAction SilentlyContinue ${q(installDir)}`,
         `Start-Process -FilePath ${q(setup)} -ArgumentList '/S' -Wait`,
-        "$exe = Join-Path $env:LOCALAPPDATA 'Meetingly\\meetingly.exe'",
+        "$exe = Join-Path $env:LOCALAPPDATA 'Hintily\\hintily.exe'",
         "if (Test-Path $exe) { Start-Process -FilePath $exe } else { Write-Output 'Rust app not found after install' }",
         `Remove-Item -Force -ErrorAction SilentlyContinue ${q(setup)}`,
         "Stop-Transcript | Out-Null"

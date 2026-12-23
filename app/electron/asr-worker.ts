@@ -121,7 +121,7 @@ function bind(libDir: string) {
     load(modelPath: string): unknown {
       const mp: Record<string, unknown> = {}
       modelParamsInit(mp)
-      mp.backend = Number(process.env.MEETINGLY_ASR_BACKEND ?? 1) // 1 = CPU: predictable on every machine
+      mp.backend = Number(process.env.HINTILY_ASR_BACKEND ?? process.env.MEETINGLY_ASR_BACKEND ?? 1) // 1 = CPU: predictable on every machine
       const out = [null]
       check(modelLoad(modelPath, mp, out), "loading the speech model")
       return out[0]

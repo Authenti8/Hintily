@@ -1,9 +1,7 @@
 import { app, BrowserWindow, clipboard, screen } from "electron"
 import { spawn } from "node:child_process"
 import fs from "node:fs"
-import http from "node:http"
 import path from "node:path"
-import type { AddressInfo } from "node:net"
 import type { AsrModel } from "./services/asrModel"
 import { LocalAsrSocket } from "./services/localAsr"
 import type { RefineModels } from "./services/refine"
@@ -17,7 +15,6 @@ import { SettingsStore } from "./services/settings"
 import type { WindowManager } from "./windows/WindowManager"
 import { SUGGESTIONS_WIDTH } from "./windows/config"
 import { copySelection } from "./copy"
-import { openOwnKeyForm } from "./ipc"
 
 const KINDS: WindowKind[] = ["main", "chat"]
 
@@ -50,7 +47,6 @@ interface SmokeDeps {
  *   "hide"    hide everything with the toolbar eye button, bring it back every way a user can, use the chat button.
  *   "hardware" the same with the real cursor and a real Ctrl+B, starting like a real launch (no panel yet). Moves
  *             the cursor: for an unattended machine (the UI test workflow), not a desk someone is using.
- *   "ownkey"  the "use your own API key" flow in the real panel against a fake local endpoint (see ownKeySmoke).
  *   "asr"     on-device transcription: stream IGPT_SMOKE_WAV (16 kHz mono, played on the IGPT_SMOKE_SIDE
  *             channel, default "them") through the
  *             speech worker in real time and report partials, finals and latency.
@@ -147,8 +143,6 @@ export async function runSmokeTest(mode: string, { windows, chat, session, setti
   if (mode === "hide") hideProbe = await hideSmoke(windows)
   if (mode === "hardware") hideProbe = await hardwareSmoke(windows)
 
-  let ownKeyProbe: Record<string, unknown> & { ok: boolean } | undefined
-  if (mode === "ownkey") ownKeyProbe = await ownKeySmoke(windows, chat, settings)
 
   let asrProbe: Record<string, unknown> & { ok: boolean } | undefined
   if (mode === "asr") asrProbe = await asrSmoke(asrModel, process.env.IGPT_SMOKE_WAV ?? "", process.env.IGPT_SMOKE_LANG ?? "en-US")
@@ -164,7 +158,6 @@ export async function runSmokeTest(mode: string, { windows, chat, session, setti
       (cloudProbe?.ok ?? true) &&
       (asrProbe?.ok ?? true) &&
       (copyProbe?.ok ?? true) &&
-      (ownKeyProbe?.ok ?? true) &&
       (hideProbe?.ok ?? true) &&
       (answersProbe?.ok ?? true),
     loaded: [...loaded],
@@ -179,7 +172,6 @@ export async function runSmokeTest(mode: string, { windows, chat, session, setti
     cloud: cloudProbe,
     asr: asrProbe,
     copy: copyProbe,
-    ownKey: ownKeyProbe,
     hide: hideProbe,
     answers: answersProbe,
     errors
@@ -577,131 +569,6 @@ async function hardwareSmoke(windows: WindowManager): Promise<Record<string, unk
     if (Number.isFinite(x) && Number.isFinite(y)) await ps(`${NATIVE} [H]::SetCursorPos(${x}, ${y}) | Out-Null`)
   }
   return { ok: problems.length === 0, steps, events }
-}
-
-/**
- * The own-key flow in the real panel, against a fake OpenAI-compatible server on localhost: the tray's
- * "Use your own API key…" opens the form, it fills, Save checks the endpoint and switches the app over, and a
- * chat message is answered by that endpoint with the user's key. PNGs of each step go to IGPT_SMOKE_SHOTS.
- */
-async function ownKeySmoke(windows: WindowManager, chat: ChatService, settings: SettingsStore): Promise<Record<string, unknown> & { ok: boolean }> {
-  const seen: { path: string; auth?: string; model?: unknown; task?: string }[] = []
-  const server = http.createServer((req, res) => {
-    let raw = ""
-    req.on("data", (c) => (raw += c))
-    req.on("end", () => {
-      const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
-      seen.push({ path: req.url ?? "", auth: req.headers.authorization, model: body.model, task: req.headers["x-meetingly-task"] as string | undefined })
-      if (req.url === "/v1/models") {
-        res.writeHead(200, { "Content-Type": "application/json" })
-        return res.end(JSON.stringify({ data: [{ id: "smoke-model" }, { id: "smoke-model-mini" }] }))
-      }
-      const text = "**Kafka is a distributed log for streaming events.**\n- Topics split into partitions\n- Consumers read at their own pace"
-      if (body.stream) {
-        const chunk = (choices: object[], extra: object = {}) =>
-          `data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", created: 0, model: body.model, choices, ...extra })}\n\n`
-        res.writeHead(200, { "Content-Type": "text/event-stream" })
-        return res.end(chunk([{ index: 0, delta: { content: text }, finish_reason: null }]) + chunk([], { usage: { total_tokens: 9 } }) + "data: [DONE]\n\n")
-      }
-      res.writeHead(200, { "Content-Type": "application/json" })
-      res.end(JSON.stringify({ id: "1", object: "chat.completion", created: 0, model: body.model, choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }], usage: { total_tokens: 9 } }))
-    })
-  })
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
-  const dir = process.env.IGPT_SMOKE_SHOTS
-  const shot = async (name: string) => {
-    const win = windows.get("chat")
-    if (dir && win) fs.writeFileSync(`${dir}/ownkey-${name}.png`, (await win.webContents.capturePage()).toPNG())
-  }
-  const panel = windows.get("chat")
-  const run = (js: string) => panel!.webContents.executeJavaScript(js) as Promise<unknown>
-  const steps: Record<string, boolean> = {}
-  try {
-    settings.update({ ownKey: null })
-    windows.showPanel("answers")
-    await sleep(500)
-    windows.send("chat", "plan:state", { status: "signed-out" })
-    await sleep(500)
-    await shot("1-signed-out")
-    // Not offered on the signed-out bar any more: only the tray opens it.
-    const offeredOnBar = (await run(`[...document.querySelectorAll("button")].some((x) => x.textContent.includes("OpenRouter"))`)) === true
-    openOwnKeyForm(windows)
-    await sleep(600)
-    steps.offered = !offeredOnBar && (await run(`Boolean(document.getElementById("own-url"))`)) === true
-    const fill = (id: string, value: string) =>
-      run(`(() => { const el = document.getElementById(${JSON.stringify(id)}); if (!el) return false;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, ${JSON.stringify(value)});
-        el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new FocusEvent("blur")); el.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); return true })()`)
-    steps.filled = (await fill("own-url", base)) === true && (await fill("own-key", "sk-smoke-123")) === true && (await fill("own-model", "smoke-model")) === true
-    await sleep(800)
-    steps.listedModels = (await run(`document.querySelectorAll("#own-models option").length`)) === 2
-    await shot("2-form")
-    await run(`document.querySelector("form button[type=submit]").click()`)
-    for (let i = 0; i < 20 && !settings.get().ownKey; i++) await sleep(250)
-    const saved = settings.get().ownKey
-    steps.saved = Boolean(saved && saved.model === "smoke-model" && saved.baseUrl === base && saved.key && saved.key !== "sk-smoke-123")
-    steps.checked = seen.some((s) => s.path === "/v1/chat/completions" && s.auth === "Bearer sk-smoke-123")
-    await sleep(1200)
-    steps.bar = (await run(`document.body.innerText.includes("smoke-model")`)) === true
-    await shot("3-in-use")
-    const before = seen.length
-    const reply = new Promise<string>((resolve) => {
-      const onMessage = (m: { role: string; kind?: string; text: string }) => {
-        if (m.role === "assistant") {
-          chat.off("message", onMessage)
-          resolve(m.kind === "error" ? `error: ${m.text}` : m.text)
-        }
-      }
-      chat.on("message", onMessage)
-    })
-    await chat.send("What is Kafka?")
-    const text = await Promise.race([reply, sleep(20000).then(() => "timeout")])
-    const answered = seen.slice(before).find((s) => s.path === "/v1/chat/completions")
-    steps.answered = text.startsWith("**Kafka") && answered?.auth === "Bearer sk-smoke-123" && answered.model === "smoke-model" && answered.task === undefined
-    await sleep(600)
-    await shot("4-answer")
-    if (dir) await ollamaShot(run, settings, windows, shot)
-    return { ok: Object.values(steps).every(Boolean) && Object.keys(steps).length === 7, steps, requests: seen.map((s) => s.path) }
-  } catch (err) {
-    return { ok: false, steps, error: (err as Error).message }
-  } finally {
-    settings.update({ ownKey: null })
-    server.close()
-  }
-}
-
-/**
- * For the store and README images: the form as an Ollama user fills it, with the model list coming from a
- * stand-in on Ollama's own port (skipped when something already listens there). Not part of the check.
- */
-async function ollamaShot(run: (js: string) => Promise<unknown>, settings: SettingsStore, windows: WindowManager, shot: (name: string) => Promise<void>): Promise<void> {
-  const ollama = http.createServer((req, res) => {
-    res.writeHead(200, { "Content-Type": "application/json" })
-    res.end(req.url === "/v1/models" ? JSON.stringify({ data: ["gpt-oss:20b", "llama3.2", "qwen3:8b"].map((id) => ({ id })) }) : "{}")
-  })
-  const listening = await new Promise<boolean>((resolve) => {
-    ollama.once("error", () => resolve(false))
-    ollama.listen(11434, "127.0.0.1", () => resolve(true))
-  })
-  if (!listening) return
-  try {
-    settings.update({ ownKey: null })
-    windows.send("chat", "chat:cleared", undefined)
-    windows.send("chat", "plan:state", { status: "signed-out" })
-    await sleep(500)
-    openOwnKeyForm(windows)
-    await sleep(600)
-    await run(`[...document.querySelectorAll("form button")].find((b) => b.textContent === "Ollama")?.click()`)
-    await sleep(800)
-    await run(`(() => { const el = document.getElementById("own-model");
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "llama3.2");
-      el.dispatchEvent(new Event("input", { bubbles: true })) })()`)
-    await sleep(400)
-    await shot("5-ollama")
-  } finally {
-    ollama.close()
-  }
 }
 
 /**

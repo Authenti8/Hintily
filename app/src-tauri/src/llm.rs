@@ -1,9 +1,7 @@
-//! Chat and vision through the relay, or straight to the user's own OpenAI-compatible endpoint (port of
-//! electron/services/llm.ts). Both speak the OpenAI wire format; streaming is server-sent events.
+//! Chat and vision through Hintily's managed relay (port of electron/services/llm.ts).
 
 use crate::i18n::{t, tv};
-use crate::own_key::{describe_own_key_error, reasoning_for};
-use crate::settings::{OwnKey, SettingsStore};
+use crate::settings::SettingsStore;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -11,14 +9,14 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
-pub const RELAY_URL: &str = "https://aiprimetech.io/igpt";
+pub const RELAY_URL: &str = "http://127.0.0.1:8090";
 /// Not a secret in the cryptographic sense (it ships inside the app): it keeps random traffic off the relay.
-pub const APP_TOKEN: &str = "igpt_v1_7Qm3xLk9pZ2vT8nR4wYb6Hd1Fs5Ja0Ce";
+pub const APP_TOKEN: &str = "hintily-desktop-v1";
 /// The wire format needs a model name; the relay ignores it and picks one per task.
 const RELAY_MODEL: &str = "relay";
 
 pub fn relay_http_url() -> String {
-    std::env::var("IGPT_RELAY_URL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| RELAY_URL.into()).trim_end_matches('/').to_string()
+    std::env::var("HINTILY_RELAY_URL").or_else(|_| std::env::var("IGPT_RELAY_URL")).ok().filter(|s| !s.is_empty()).unwrap_or_else(|| RELAY_URL.into()).trim_end_matches('/').to_string()
 }
 
 pub fn relay_ws_url() -> String {
@@ -85,8 +83,6 @@ pub struct LlmError {
     pub status: Option<u16>,
     pub relay: Option<RelayError>,
     pub message: String,
-    /// Already worded for the user's own endpoint (describe_own_key_error): never reworded as a relay error.
-    pub own_key: bool,
     /// Cancelled by the app (a superseded check).
     pub aborted: bool,
     /// Could not connect, or timed out.
@@ -114,7 +110,7 @@ fn relay_message(e: &RelayError) -> String {
         Some("free") => format!(" {}", t("Upgrade for more.")),
         Some("lite") => format!(" {}", t("Upgrade to Pro for more.")),
         Some("pro") => format!(" {}", t("Upgrade to Unlimited for more.")),
-        Some("guest") => format!(" {}", t("Update Meetingly and sign in to keep going.")),
+        Some("guest") => format!(" {}", t("Update Hintily and sign in to keep going.")),
         _ => String::new(),
     };
     let n = e.limit.map(|n| format!("{}", n as i64)).unwrap_or_else(|| "0".into());
@@ -124,7 +120,7 @@ fn relay_message(e: &RelayError) -> String {
         _ => String::new(),
     };
     match e.code.as_str() {
-        "account_required" => t("Create a free Meetingly account to use AI answers: click Sign up free at the bottom of the panel."),
+        "account_required" => t("Create a free Hintily account to use AI answers: click Sign up free at the bottom of the panel."),
         "account_unavailable" => t("The account service is unavailable. Try again in a minute."),
         "answers_limit" => {
             if e.plan.as_deref() == Some("unlimited") {
@@ -153,16 +149,13 @@ fn relay_message(e: &RelayError) -> String {
 
 /// Turns relay / network failures into something a person can act on.
 pub fn describe_relay_error(err: &LlmError) -> String {
-    if err.own_key {
-        return err.message.clone();
-    }
     if let Some(r) = &err.relay {
         if !r.code.is_empty() && !r.message.is_empty() {
             return relay_message(r);
         }
     }
     match err.status {
-        Some(401) => return t("This build of Meetingly is no longer accepted by the server. Please update the app."),
+        Some(401) => return t("This build of Hintily is no longer accepted by the server. Please update the app."),
         Some(429) => {
             return if err.message.to_lowercase().contains("transcription") {
                 t("Daily transcription limit reached. Try again tomorrow.")
@@ -171,11 +164,11 @@ pub fn describe_relay_error(err: &LlmError) -> String {
             }
         }
         Some(402) => return t("The service is temporarily out of credits. Try again later."),
-        Some(s) if s >= 500 => return t("The Meetingly server is having trouble. Try again in a minute."),
+        Some(s) if s >= 500 => return t("The Hintily server is having trouble. Try again in a minute."),
         _ => {}
     }
     if err.network {
-        return t("Cannot reach the Meetingly server. Check your internet connection.");
+        return t("Cannot reach the Hintily server. Check your internet connection.");
     }
     err.message.clone()
 }
@@ -197,7 +190,6 @@ struct Route {
     key: String,
     model: String,
     headers: Vec<(String, String)>,
-    own: Option<OwnKey>,
 }
 
 pub struct Llm {
@@ -222,24 +214,14 @@ impl Llm {
         Llm { settings, http }
     }
 
-    /// Read per request: the own key can be set or removed at any time.
-    fn route(&self, task: Task) -> Result<Route, LlmError> {
-        match self.settings.get().own_key {
-            None => {
-                let mut headers = relay_identity(&self.settings);
-                headers.push(("X-Meetingly-Task".into(), task.header().into()));
-                Ok(Route { url: format!("{}/v1/chat/completions", relay_http_url()), key: APP_TOKEN.into(), model: RELAY_MODEL.into(), headers, own: None })
-            }
-            Some(own) => {
-                let key = if own.key.is_empty() { String::new() } else { crate::secret_box::open(&own.key).map_err(LlmError::message)? };
-                Ok(Route {
-                    url: format!("{}/chat/completions", own.base_url.trim_end_matches('/')),
-                    key: if key.is_empty() { "none".into() } else { key },
-                    model: own.model.clone(),
-                    headers: vec![],
-                    own: Some(own),
-                })
-            }
+    fn route(&self, task: Task) -> Route {
+        let mut headers = relay_identity(&self.settings);
+        headers.push(("X-Meetingly-Task".into(), task.header().into()));
+        Route {
+            url: format!("{}/v1/chat/completions", relay_http_url()),
+            key: APP_TOKEN.into(),
+            model: RELAY_MODEL.into(),
+            headers,
         }
     }
 
@@ -289,12 +271,7 @@ impl Llm {
         }
     }
 
-    fn own_error(route: &Route, err: LlmError) -> LlmError {
-        match (&route.own, err.aborted) {
-            (Some(own), false) => describe_own_key_error(err.status, &err.message, &own.base_url, &own.model),
-            _ => err,
-        }
-    }
+
 }
 
 #[async_trait::async_trait]
@@ -305,20 +282,15 @@ impl Chat for Llm {
     }
 
     async fn chat(&self, messages: Vec<Message>, mut on_chunk: Option<OnChunk>, task: Task, cancel: Option<CancellationToken>) -> Result<LlmResult, LlmError> {
-        let route = self.route(task)?;
+        let route = self.route(task);
         let mut body = json!({ "model": route.model, "messages": messages });
-        if route.own.is_some() {
-            if let Some(effort) = reasoning_for(&route.model) {
-                body["reasoning_effort"] = json!(effort);
-            }
-        }
         if on_chunk.is_some() {
             body["stream"] = json!(true);
             body["stream_options"] = json!({ "include_usage": true });
         }
-        let res = self.send(&route, &body, cancel.as_ref()).await.map_err(|e| Self::own_error(&route, e))?;
+        let res = self.send(&route, &body, cancel.as_ref()).await?;
         let Some(on_chunk) = on_chunk.as_mut() else {
-            let v: Value = res.json().await.map_err(|e| Self::own_error(&route, LlmError { network: true, message: e.to_string(), ..Default::default() }))?;
+            let v: Value = res.json().await.map_err(|e| LlmError { network: true, message: e.to_string(), ..Default::default() })?;
             return Ok(LlmResult {
                 text: v["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string(),
                 tokens: v["usage"]["total_tokens"].as_u64().unwrap_or(0),
@@ -336,7 +308,7 @@ impl Chat for Llm {
                 None => stream.next().await,
             };
             let Some(chunk) = next else { break };
-            let chunk = chunk.map_err(|e| Self::own_error(&route, LlmError { network: true, message: e.to_string(), ..Default::default() }))?;
+            let chunk = chunk.map_err(|e| LlmError { network: true, message: e.to_string(), ..Default::default() })?;
             buf.push_str(&String::from_utf8_lossy(&chunk));
             while let Some(end) = buf.find('\n') {
                 let line = buf[..end].trim().to_string();
@@ -361,7 +333,7 @@ impl Chat for Llm {
     }
 
     async fn vision(&self, base64_jpeg: &str, prompt: &str, system: Option<&str>) -> Result<LlmResult, LlmError> {
-        let route = self.route(Task::Vision)?;
+        let route = self.route(Task::Vision);
         let mut messages = vec![];
         if let Some(s) = system {
             messages.push(json!({ "role": "system", "content": s }));
@@ -370,13 +342,8 @@ impl Chat for Llm {
             { "type": "text", "text": prompt },
             { "type": "image_url", "image_url": { "url": format!("data:image/jpeg;base64,{base64_jpeg}") } }
         ]}));
-        let mut body = json!({ "model": route.model, "messages": messages });
-        if route.own.is_some() {
-            if let Some(effort) = reasoning_for(&route.model) {
-                body["reasoning_effort"] = json!(effort);
-            }
-        }
-        let res = self.send(&route, &body, None).await.map_err(|e| Self::own_error(&route, e))?;
+        let body = json!({ "model": route.model, "messages": messages });
+        let res = self.send(&route, &body, None).await?;
         let v: Value = res.json().await.map_err(|e| LlmError { network: true, message: e.to_string(), ..Default::default() })?;
         Ok(LlmResult { text: v["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string(), tokens: v["usage"]["total_tokens"].as_u64().unwrap_or(0) })
     }
@@ -405,14 +372,12 @@ mod tests {
 
     #[test]
     fn words_plain_failures() {
-        assert_eq!(describe_relay_error(&LlmError { status: Some(503), ..Default::default() }), "The Meetingly server is having trouble. Try again in a minute.");
-        assert_eq!(describe_relay_error(&LlmError { network: true, ..Default::default() }), "Cannot reach the Meetingly server. Check your internet connection.");
-        let own = LlmError { own_key: true, message: "api.openai.com rejected the API key.".into(), status: Some(401), ..Default::default() };
-        assert_eq!(describe_relay_error(&own), "api.openai.com rejected the API key.");
+        assert_eq!(describe_relay_error(&LlmError { status: Some(503), ..Default::default() }), "The Hintily server is having trouble. Try again in a minute.");
+        assert_eq!(describe_relay_error(&LlmError { network: true, ..Default::default() }), "Cannot reach the Hintily server. Check your internet connection.");
     }
 
     #[test]
     fn relay_ws_url_swaps_the_scheme() {
-        assert_eq!(relay_ws_url(), "wss://aiprimetech.io/igpt");
+        assert_eq!(relay_ws_url(), "ws://127.0.0.1:8090");
     }
 }

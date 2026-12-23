@@ -1,4 +1,4 @@
-//! Meetingly desktop app, Rust/Tauri port of the Electron app (app/electron). The React interface (app/src) runs
+//! Hintily desktop app, Rust/Tauri port of the Electron app (app/electron). The React interface (app/src) runs
 //! unchanged: bridge.js gives it the same `window.api` the Electron preload did, over Tauri commands and events.
 
 pub mod app;
@@ -16,12 +16,10 @@ pub mod local_asr;
 #[macro_use]
 pub mod logger;
 pub mod meetings;
-pub mod own_key;
 pub mod plan;
 pub mod refine_queue;
 pub mod reports;
 pub mod screen_capture;
-pub mod secret_box;
 pub mod session;
 pub mod settings;
 pub mod shared;
@@ -121,9 +119,9 @@ pub fn run() {
                 smoke::start(app.clone());
             }
             updater::start(app.clone());
-            // MEETINGLY_AUTOSTART=listen opens the live transcript and starts listening once the windows are up (manual
+            // HINTILY_AUTOSTART=listen opens the live transcript and starts listening once the windows are up (manual
             // testing; the user stops it from the toolbar).
-            if std::env::var("MEETINGLY_AUTOSTART").as_deref() == Ok("listen") && std::env::var("IGPT_SMOKE").is_err() {
+            if std::env::var("HINTILY_AUTOSTART").or_else(|_| std::env::var("MEETINGLY_AUTOSTART")).as_deref() == Ok("listen") && std::env::var("IGPT_SMOKE").is_err() {
                 let a = app.clone();
                 tauri::async_runtime::spawn(async move {
                     tokio::time::sleep(std::time::Duration::from_millis(2500)).await;
@@ -137,7 +135,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building Meetingly")
+        .expect("error while building Hintily")
         .run(|handle, event| {
             if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
                 // Closing the last window hides everything (the tray stays); only Quit exits.

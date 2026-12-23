@@ -27,7 +27,7 @@ LANGS = [
 ]
 ROW = '<p align="center"><!-- languages -->'
 KEEP_NAMES = (
-    "Meetingly, Lite, Pro, Unlimited, GitHub, OpenAI, OpenRouter, Ollama, LM Studio, vLLM, LiteLLM, Cluely, Final Round AI, "
+    "Hintily, Lite, Pro, Unlimited, GitHub, OpenAI, OpenRouter, Ollama, LM Studio, vLLM, LiteLLM, Cluely, Final Round AI, "
     "Parakeet AI, NVIDIA Nemotron, Electron, React, Vite, TypeScript, Tailwind, Node, Apache-2.0, AppImage, .deb, "
     "SmartScreen, Windows, macOS, Linux, Debian, Ubuntu, Intel, Apple Silicon, AI Prime Tech, Claude, GPT, SBP, Stripe, "
     "Pluely, Interview Coder, LockedIn AI, Codex, Claude Code, Codex CLI, Zoom, Google Meet, Microsoft Teams, Slack, "
@@ -51,7 +51,7 @@ def segments(lines):
             continue
         if s.startswith(("![", "<img", "<div", "</div", "&nbsp;", "<br")) or re.match(r'<a href="[^"]+"><img', s):
             continue
-        if s == "# Meetingly":
+        if s == "# Hintily":
             continue
         if not re.search(r"[A-Za-z]{2,}", re.sub(r"<[^>]+>|\]\([^)]*\)|`[^`]*`|https?://\S+", " ", s)):
             continue
@@ -77,7 +77,7 @@ def same_markup(src, tr):
     return all(k(src) == k(tr) for k in keys)
 
 
-SYSTEM = """You translate lines of the README of Meetingly, an open-source desktop AI assistant for live meetings and interviews, into {name}.
+SYSTEM = """You translate lines of the README of Hintily, an open-source desktop AI assistant for live meetings and interviews, into {name}.
 Rules:
 - Natural, clear {name} as used in good open-source READMEs. Keep it short; don't add anything.
 - Keep Markdown and HTML exactly: every link target in (...), every href/src, every `inline code` span, the ** bold markers, the | table pipes, HTML tags and emoji.

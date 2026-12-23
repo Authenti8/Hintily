@@ -94,7 +94,7 @@ impl TranscriptionSocket for Arc<DeepgramSocket> {
             Ok(Err(tokio_tungstenite::tungstenite::Error::Http(res))) => {
                 let status = res.status().as_u16();
                 let err = match status {
-                    401 => t("This build of Meetingly is no longer accepted by the server. Please update the app."),
+                    401 => t("This build of Hintily is no longer accepted by the server. Please update the app."),
                     429 => t("Daily transcription limit reached. Try again tomorrow."),
                     s => tv("Transcription server refused the connection (HTTP {status})", &[("status", s.to_string())]),
                 };
@@ -103,7 +103,7 @@ impl TranscriptionSocket for Arc<DeepgramSocket> {
             }
             Ok(Err(e)) => {
                 let err = match &e {
-                    tokio_tungstenite::tungstenite::Error::Io(_) => t("Cannot reach the Meetingly server. Check your internet connection."),
+                    tokio_tungstenite::tungstenite::Error::Io(_) => t("Cannot reach the Hintily server. Check your internet connection."),
                     other => other.to_string(),
                 };
                 (self.sink)(SocketEvent::Error(err.clone()));

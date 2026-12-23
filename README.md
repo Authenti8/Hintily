@@ -1,14 +1,16 @@
-<p align="center"><b>Sponsored by <a href="https://aiprimetech.io">AI Prime Tech</a></b>: an AI API gateway with cheap Claude API and Codex API access. One key for Claude Code, Codex CLI and GPT models.</p>
+<p align="center">Hintily is based on the open-source <a href="https://github.com/iskandaryv/meetingly-ai">Meetingly project</a> (Apache-2.0).</p>
 
 <div align="center">
 
-<img src="docs/logo.png" width="84" alt="Meetingly logo" />
+<img src="docs/logo.png" width="120" alt="Hintily logo" />
 
-# Meetingly: open-source AI interview assistant and meeting copilot
+# Hintily: open-source AI interview assistant and meeting copilot
 
 **The answer, while they're still asking.**
 
-Meetingly is a free, open-source AI assistant for job interviews and live meetings on Windows, macOS and Linux. It listens to Zoom, Google Meet, Microsoft Teams or any other call, transcribes it on your own computer and puts the answer on screen the moment a question is asked. Use the free plan (50 answers a week, no card), or bring your own OpenAI, OpenRouter or Ollama key. A free alternative to Cluely, Interview Coder, Final Round AI, LockedIn AI and Parakeet AI.
+> Hintily is a rebranded desktop app. The hosted account service, pricing information, downloads and guides linked below belong to the upstream Meetingly project. Hintily’s own account, billing and release infrastructure is pending. AI requests use a Hintily-managed relay configured with OpenAI.
+
+Hintily is a free, open-source AI assistant for job interviews and live meetings on Windows, macOS and Linux. It listens to Zoom, Google Meet, Microsoft Teams or any other call, transcribes it on your own computer and puts the answer on screen the moment a question is asked. The application uses a managed AI relay, configured by the service operator. A free alternative to Cluely, Interview Coder, Final Round AI, LockedIn AI and Parakeet AI.
 
 <p align="center"><!-- languages --><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
 
@@ -24,15 +26,14 @@ Meetingly is a free, open-source AI assistant for job interviews and live meetin
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555)
 ![Speech recognition](https://img.shields.io/badge/speech_recognition-on--device-8a5cf6)
 ![Languages](https://img.shields.io/badge/languages-28-0a7ea4)
-![Own key](https://img.shields.io/badge/own_API_key-OpenAI%20%7C%20OpenRouter%20%7C%20Ollama-2ea44f)
 
-<img src="docs/demo.gif" width="880" alt="Meetingly answering interview questions as they are asked, with suggested questions on the left" />
+<img src="docs/demo.gif" width="880" alt="Hintily answering interview questions as they are asked, with suggested questions on the left" />
 
 </div>
 
 ## Practical guides
 
-[Get started](https://meetinglyai.com/blog/ai-meeting-assistant-without-bot/) · [Local and cloud data flows](https://meetinglyai.com/blog/local-vs-cloud-transcription/) · [Ollama setup](https://meetinglyai.com/blog/meetingly-ollama-setup/) · [Meeting notes template](https://meetinglyai.com/blog/meeting-notes-template/)
+[Get started](https://meetinglyai.com/blog/ai-meeting-assistant-without-bot/) · [Local and cloud data flows](https://meetinglyai.com/blog/local-vs-cloud-transcription/) · [Meeting notes template](https://meetinglyai.com/blog/meeting-notes-template/)
 
 ## Features
 
@@ -43,11 +44,11 @@ Meetingly is a free, open-source AI assistant for job interviews and live meetin
 - **Screen analysis.** One click reads what is on your screen (a coding task, a slide, a question) and answers it.
 - **Screen-share content protection.** Uses OS protection on Windows and macOS. Some capture methods can still include the window; Linux does not offer the same protection.
 - **Meeting reports.** Every meeting ends with a summary, decisions, action items and follow-ups.
-- **Transcripts saved as text files.** Every session is saved to *Documents/Meetingly* as a plain .txt with You and Them on each turn, so Meetingly also works as a free transcription app, with no AI and no account.
-- **Your own API key, or none of ours.** Use the free plan, or point Meetingly at OpenAI, OpenRouter, a local Ollama model or any OpenAI-compatible endpoint.
-- **Updates itself** on Windows, macOS and Linux, never in the middle of a call.
+- **Transcripts saved as text files.** Every session is saved to *Documents/Hintily* as a plain .txt with You and Them on each turn, so Hintily also works as a free transcription app, with no AI and no account.
+- **Managed OpenAI answers.** The relay handles provider credentials, models and usage limits.
+- **Automatic updates** are supported when a Hintily release feed is configured. Updates are deferred during active calls.
 
-**Works with** Zoom, Google Meet, Microsoft Teams, Slack huddles, Discord, Webex and any other app that plays the call on your computer. No bot joins the meeting: Meetingly listens to your computer's audio.
+**Works with** Zoom, Google Meet, Microsoft Teams, Slack huddles, Discord, Webex and any other app that plays the call on your computer. No bot joins the meeting: Hintily listens to your computer's audio.
 
 ## What people use it for
 
@@ -56,9 +57,9 @@ Meetingly is a free, open-source AI assistant for job interviews and live meetin
 - **Sales and client calls.** The answer to a customer's question while they are still talking, and a report with next steps afterwards.
 - **Meetings and lectures.** A live transcript in 28 languages, suggested questions, and a summary with decisions and action items.
 
-## Two ways to use it
+## Upstream plan reference
 
-**Free account.** Click *Sign up free* in the panel: 50 AI answers a week, no card. Instructions (your CV, the job description), settings and meeting reports live in your [web dashboard](https://account.meetinglyai.com) and sync to every computer.
+The original upstream project offers the following plans. Hintily’s account and billing service will define its own customer access.
 
 | | Free | Lite | Pro |
 |---|---|---|---|
@@ -70,29 +71,29 @@ Meetingly is a free, open-source AI assistant for job interviews and live meetin
 | Meeting reports | 1 a day | 5 a day | 20 a day |
 | Computers | 1 | 1 | 2 |
 
-Pay by card, or with SBP or crypto, on the [plan page](https://account.meetinglyai.com/dashboard/plan). Post about Meetingly and get Pro free: see the [creator reward](https://meetinglyai.com/creators/).
+Upstream account billing and creator rewards are available through [Meetingly’s plan page](https://account.meetinglyai.com/dashboard/plan) and [creator program](https://meetinglyai.com/creators/).
 
-**Your own key, no account.** Open the Meetingly menu (the tray icon next to the clock) and choose *Use your own API key…*, pick a provider, paste a key and choose a model. Answers go straight from your computer to that provider; nothing passes through Meetingly's servers, and there are no limits but your provider's.
+## Run the managed AI relay locally
 
-| Provider | API address | Key |
-|---|---|---|
-| OpenAI | `https://api.openai.com/v1` | from platform.openai.com |
-| OpenRouter | `https://openrouter.ai/api/v1` | from openrouter.ai |
-| Ollama (fully local) | `http://localhost:11434/v1` | none |
-| Anything OpenAI-compatible (LM Studio, vLLM, LiteLLM…) | its `/v1` address | if it needs one |
+Copy `relay/relay.env.example` to `relay/.env` and configure `OPENAI_API_KEY`. For local development, set `HINTILY_LOCAL_DEV=1`, `HOST=127.0.0.1` and `TRUST_PROXY=0`. The local development plan supports automatic answers without a connected customer account.
 
-Version 1.2.3 requires a secure OS keychain before saving an API key. Existing plaintext keys migrate when secure storage is available; an unavailable keychain does not erase the saved setting. Screen analysis needs a model that accepts images.
+```bash
+cd relay
+npm ci
+npm start
+```
 
-## Meetingly vs Cluely, Pluely, Interview Coder, Final Round AI, LockedIn AI and Parakeet AI
+The default desktop relay is `http://127.0.0.1:8090`. The operator can configure `DEFAULT_MODEL` in the relay environment. The OpenAI provider credential is stored only in the relay environment.
 
-| | **Meetingly** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
+## Upstream comparison with Cluely, Pluely, Interview Coder, Final Round AI, LockedIn AI and Parakeet AI
+
+| | **Meetingly (upstream)** | Cluely | Pluely | Interview Coder | Final Round AI | LockedIn AI | Parakeet AI |
 |---|---|---|---|---|---|---|---|
 | Price | **Free**, Lite $9.99, Pro $19.99 / month | Free plan, Pro $19.99 / month | Free with your own keys, Pro from $15 / month, $120 lifetime | $299 / month or $799 lifetime | Pro from $25 / month | $54.99 / month, or $39.99 / month billed every 3 months | €129.90 / month, or credits |
 | Free AI answers without your own key | **50 a week** | "Limited AI responses" | — | None: AI needs a subscription | None: live sessions need Pro | — | One 10-minute session |
 | Hidden from screen sharing | **Every plan; OS and capture-method limitations apply** | Only Pro + Undetectability, $149.99 / month | Every plan | Every plan | Pro | — | Paid plans |
 | Linux | **AppImage and .deb** | — | .deb | — | — | — | In Chrome only |
 | Open source | **Apache-2.0** | — | GPL-3.0 | — | — | — | — |
-| Use your own API key | **OpenAI, OpenRouter, Ollama…** | — | Yes | — | — | — | — |
 | Speech recognition on your computer | **Yes, 28 languages** | — | — | — | — | — | — |
 
 <sub>From each product's own site (<a href="https://cluely.com/pricing">cluely.com/pricing</a>, <a href="https://pluely.com/pricing">pluely.com/pricing</a>, <a href="https://www.interviewcoder.co">interviewcoder.co</a>, <a href="https://www.finalroundai.com/pricing">finalroundai.com/pricing</a>, <a href="https://www.lockedinai.com/pricing">lockedinai.com/pricing</a>, <a href="https://www.parakeet-ai.com/pricing">parakeet-ai.com/pricing</a>), 5–11 October 2026. — means not mentioned there.</sub>
@@ -106,17 +107,15 @@ Version 1.2.3 requires a secure OS keychain before saving an API key. Existing p
 ```mermaid
 flowchart LR
   A["Microphone + call audio"] -->|"Local transcription (default)"| B["On-device speech model"]
-  A -->|"Cloud transcription selected"| H["Meetingly relay → Deepgram"]
+  A -->|"Cloud transcription selected"| H["Hintily relay → Deepgram"]
   B --> C["Live transcript"]
   H --> C
-  C -->|"Hosted answers"| F["Meetingly relay + AI provider"]
-  C -->|"Own-model answers"| G["Your endpoint: local or cloud"]
+  C -->|"AI request"| F["Hintily relay + OpenAI"]
   F --> D["Answers, suggestions and reports"]
-  G --> D
   C -.->|"When account is connected"| S["Account sync"]
 ```
 
-Audio is processed on your computer when local transcription is selected. Choosing cloud transcription sends audio through the relay to Deepgram. AI answers use the relevant transcript text, questions and requested screenshots: through the hosted relay/provider, or directly through your own endpoint. Connected-account synchronization is a separate data path.
+Audio is processed on your computer when local transcription is selected. Choosing cloud transcription sends audio through the relay to Deepgram. AI answers send relevant transcript text, questions and requested screenshots through the managed relay to OpenAI. Connected-account synchronization is a separate data path.
 
 ## Install notes
 
@@ -136,13 +135,13 @@ npm install
 npm run fetch:asr                               # speech engine for your platform
 npx vite build --config vite.tauri.config.mts   # the interface
 cd src-tauri
-cargo run                                       # the app
+cargo run                                       # Hintily
 ```
 
 | Command | What it does |
 |---|---|
 | `cargo test --lib` (in `app/src-tauri`) | Rust unit tests, including the auto-answer tests |
-| `IGPT_SMOKE=1 MEETINGLY_USER_DATA=<temp folder> cargo run` | Start the app on a throwaway profile, check windows, transcription, AI and screenshots, quit |
+| `IGPT_SMOKE=1 HINTILY_USER_DATA=<temp folder> cargo run` | Start the app on a throwaway profile, check windows, transcription, AI and screenshots, quit |
 | `npx @tauri-apps/cli build` | Build the installer for this computer (all platforms build in GitHub Actions) |
 | `npm test` | Interface and shared code tests |
 
@@ -154,35 +153,39 @@ relay/          the small Node service behind the hosted plans (holds the API ke
 docs/           images for this page
 ```
 
+## Local configuration
+
+Hintily uses its own `Hintily` application-data folder and `Documents/Hintily` for transcripts. Use `HINTILY_USER_DATA` or `HINTILY_MODEL_DIR` to select a different location. Use `HINTILY_RELAY_URL` and `HINTILY_ACCOUNT_URL` to configure the managed relay and account service; their development defaults are localhost ports 8090 and 8091. Automatic updates require a configured `HINTILY_UPDATE_URL`; Tauri updates also require the new signing public key (`HINTILY_UPDATE_PUBKEY` or a release-specific Tauri config). The Windows Electron-to-Tauri installer bridge requires `HINTILY_RUST_BRIDGE_URL`.
+
 ## FAQ
 
-### Is Meetingly free?
+### Is Hintily free?
 
-Yes. The free plan gives 50 AI answers a week with no card, on one computer. With your own API key there is no Meetingly limit at all. The code is open source under Apache-2.0.
+The code is open source under Apache-2.0. The managed relay applies plan limits; Hintily’s commercial pricing is pending.
 
-### Is Meetingly a Cluely alternative?
+### Is Hintily a Cluely alternative?
 
-Yes. It does the same job (live answers in an overlay during a call), and it is open source, runs on Linux too, hides from screen sharing on the free plan, and works with your own API key or a local model.
+Yes. It does the same job (live answers in an overlay during a call), and it is open source, runs on Linux too, hides from screen sharing on the free plan and uses a managed AI relay.
 
 ### Does it work with Zoom, Google Meet and Microsoft Teams?
 
-Yes, and with any other call app. Meetingly captures your computer's audio (loopback on Windows, an audio tap on macOS 14.6 and later, PulseAudio monitor devices on Linux), so nothing joins the meeting and the other side sees no bot.
+Yes, and with any other call app. Hintily captures your computer's audio (loopback on Windows, an audio tap on macOS 14.6 and later, PulseAudio monitor devices on Linux), so nothing joins the meeting and the other side sees no bot.
 
 ### Is it hidden from screen sharing? Is it undetectable?
 
-On Windows and macOS the windows use the operating system's screen-capture protection, so screen shares and recordings normally leave them out. Some capture methods can still include them, Linux has no such protection, and Meetingly is not built to get around proctoring software. No tool can honestly promise to be undetectable.
+On Windows and macOS the windows use the operating system's screen-capture protection, so screen shares and recordings normally leave them out. Some capture methods can still include them, Linux has no such protection, and Hintily is not built to get around proctoring software. No tool can honestly promise to be undetectable.
 
 ### Can it help in coding interviews?
 
-Yes. Screen analysis takes a screenshot only when you press it, reads the task (LeetCode, HackerRank, CoderPad, Codility or any editor) and answers with an approach and code. With your own key, choose a model that accepts images.
+Yes. Screen analysis takes a screenshot only when you press it, reads the task (LeetCode, HackerRank, CoderPad, Codility or any editor) and answers with an approach and code. The relay uses a model that accepts images.
 
 ### Can I use it only for transcription, without AI?
 
-Yes. Press Listen and Meetingly transcribes the call on your computer in 28 languages, with no time limit, and saves each session as a .txt file in *Documents/Meetingly*. Live suggestions and auto-answer start off; the only AI step that runs on its own is the report at the end of a meeting.
+Yes. Press Listen and Hintily transcribes the call on your computer in 28 languages, with no time limit, and saves each session as a .txt file in *Documents/Hintily*. Live suggestions and auto-answer start off; the only AI step that runs on its own is the report at the end of a meeting.
 
 ### Can it run fully offline?
 
-Speech recognition already runs on your computer: NVIDIA Nemotron (about 560 MB) plus the model that rewrites each sentence in your meeting language (550 to 650 MB), each downloaded once. Point the answers at a local Ollama model and nothing leaves your computer.
+Speech recognition already runs on your computer: NVIDIA Nemotron (about 560 MB) plus the model that rewrites each sentence in your meeting language (550 to 650 MB), each downloaded once. AI answers require the managed relay and its OpenAI connection.
 
 ### Which languages does it support?
 
@@ -202,11 +205,11 @@ On-device speech recognition runs through [transcribe.cpp](https://github.com/ha
 
 Contributions are welcome, see [CONTRIBUTING](.github/CONTRIBUTING.md). Security issues: [SECURITY](.github/SECURITY.md).
 
-If Meetingly helps you, a ⭐ helps other people find it.
+If Hintily helps you, a ⭐ helps other people find it.
 
-## Sponsor
+## Upstream service
 
-Meetingly's free plan runs on **[AI Prime Tech](https://aiprimetech.io)**, an AI API gateway for Claude, Codex and GPT models: cheap Claude API and Codex API access with one key, prepaid or on a timed plan, with setup guides for Claude Code and Codex CLI.
+The original Meetingly hosted plan uses [AI Prime Tech](https://aiprimetech.io). Hintily now defaults to a local managed OpenAI relay while its own business layer is developed.
 
 <div align="center">
 <sub>Apache-2.0 licensed.</sub>

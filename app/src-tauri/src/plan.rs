@@ -36,10 +36,10 @@ impl PlanService {
         self.state.lock().unwrap()["plan"].as_str().map(String::from)
     }
 
-    /// Hands-free answering is part of Lite, Pro and Unlimited, and always works with the user's own key.
+    /// Hands-free answering is part of Lite, Pro and Unlimited.
     pub fn auto_answer_allowed(&self) -> bool {
         let s = self.state.lock().unwrap();
-        s["status"] == "own-key" || (s["status"] == "ok" && matches!(s["plan"].as_str(), Some("lite" | "pro" | "unlimited")))
+        s["status"] == "ok" && matches!(s["plan"].as_str(), Some("lite" | "pro" | "unlimited"))
     }
 
     pub fn start(self: &Arc<Self>) {
@@ -69,22 +69,18 @@ impl PlanService {
     }
 
     pub async fn refresh(&self) -> Value {
-        // With the user's own key, answers never touch the relay: no plan, no counts.
-        if self.settings.get().own_key.is_some() {
-            self.set(json!({ "status": "own-key" }));
-            return self.state();
-        }
         let mut req = self.http.get(format!("{}/v1/usage", relay_http_url())).bearer_auth(APP_TOKEN).timeout(Duration::from_secs(15));
         for (k, v) in relay_identity(&self.settings) {
             req = req.header(k, v);
         }
         let current = self.status();
-        let offline = current == "unknown" || current == "own-key";
+        let offline = current == "unknown";
         match req.send().await {
             Ok(res) if res.status().as_u16() == 200 => {
                 let body: Value = res.json().await.unwrap_or_default();
                 self.set(json!({
                     "status": "ok", "plan": body["plan"], "used": body["used"], "limits": body["limits"], "resetAt": body["resetAt"],
+                    "localDevelopment": body["localDevelopment"] == true,
                     "answersPer": if body["answersPer"] == "week" { "week" } else { "day" }
                 }));
             }

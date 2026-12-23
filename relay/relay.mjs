@@ -1,4 +1,4 @@
-// Meetingly relay. The desktop app never sees provider keys; it talks to this service with a shared
+// Hintily relay. The desktop app never sees provider keys; it talks to this service with a shared
 // app token, a per-install device id and (from 1.1.0) the user's account token. Budgets are per
 // account and plan (plans.mjs); the account service on this box says who the account is.
 //
@@ -11,8 +11,7 @@
 // Request headers from the app: Authorization: Bearer <APP_TOKEN>, X-Device-Id, X-Meetingly-Task,
 // X-Meetingly-Account (account token), X-Meetingly-Client (app version; absent in 1.0.0).
 //
-// Deployed on Voyra behind nginx at https://aiprimetech.io/igpt/ (nginx strips the prefix).
-// Env (see relay.env.example): UPSTREAM_BASE_URL, UPSTREAM_API_KEY, DEEPGRAM_API_KEY, APP_TOKEN, HOST, PORT, TRUST_PROXY,
+// Env (see relay.env.example): OPENAI_API_KEY, UPSTREAM_BASE_URL, DEEPGRAM_API_KEY, APP_TOKEN, HOST, PORT, TRUST_PROXY,
 //   TLS_CERT/TLS_KEY (only without nginx in front), DEFAULT_MODEL, FALLBACK_MODEL[_<PLAN>], MODEL_<PLAN>, MODEL_<TASK>,
 //   MODEL_<PLAN>_<TASK>, CLAUDE_BASE_URL/CLAUDE_API_KEY (gateway for claude-* models), CHAT_PER_DAY, RPM_PER_IP.
 
@@ -35,16 +34,21 @@ const HOST = env.HOST ?? "127.0.0.1"
 // Behind nginx the socket peer is always localhost; rate-limit on the forwarded client IP instead.
 const TRUST_PROXY = env.TRUST_PROXY === "1"
 const APP_TOKEN = required("APP_TOKEN")
-// Any OpenAI-compatible chat/completions endpoint. Default: the claudeshop.store gateway.
-const UPSTREAM_BASE_URL = (env.UPSTREAM_BASE_URL ?? "https://claudeshop.store/v1").replace(/\/+$/, "")
-const UPSTREAM_API_KEY = (env.UPSTREAM_API_KEY ?? env.OPENROUTER_API_KEY ?? "").trim() || required("UPSTREAM_API_KEY")
+// Allow a managed local testing session before a Hintily account service is deployed.
+const LOCAL_DEV = env.HINTILY_LOCAL_DEV === "1"
+if (LOCAL_DEV && (HOST !== "127.0.0.1" || TRUST_PROXY)) {
+  throw new Error("HINTILY_LOCAL_DEV requires HOST=127.0.0.1 and TRUST_PROXY=0")
+}
+// The provider key stays on the relay. OpenAI is the default provider.
+const UPSTREAM_BASE_URL = (env.UPSTREAM_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "")
+const UPSTREAM_API_KEY = (env.OPENAI_API_KEY ?? "").trim() || (env.UPSTREAM_API_KEY ?? "").trim() || required("OPENAI_API_KEY")
 const CLAUDE_BASE_URL = (env.CLAUDE_BASE_URL ?? "").trim().replace(/\/+$/, "")
 const CLAUDE_API_KEY = (env.CLAUDE_API_KEY ?? "").trim()
 const UPSTREAMS = {
   main: { base: UPSTREAM_BASE_URL, key: UPSTREAM_API_KEY },
   claude: CLAUDE_BASE_URL && CLAUDE_API_KEY ? { base: CLAUDE_BASE_URL, key: CLAUDE_API_KEY } : null
 }
-const DEEPGRAM_API_KEY = required("DEEPGRAM_API_KEY")
+const DEEPGRAM_API_KEY = (env.DEEPGRAM_API_KEY ?? "").trim()
 const MODELS = modelConfig(env)
 // Absolute requests per key per day, whatever they are: the last line against runaway clients.
 const REQUESTS_PER_DAY = Number(env.CHAT_PER_DAY ?? 2000)
@@ -55,14 +59,14 @@ const MAX_BODY_BYTES = Number(env.MAX_BODY_BYTES ?? 6 * 1024 * 1024) // screensh
 const VERSION = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")).version
 
 const quotas = new Quotas({
-  file: env.USAGE_FILE ?? "/var/lib/meetingly-relay/usage.json",
+  file: env.USAGE_FILE ?? "/var/lib/hintily-relay/usage.json",
   requestsPerMinutePerIp: Number(env.RPM_PER_IP ?? 60),
   onRollover: env.INTERNAL_TOKEN?.trim() ? (day, keys) => pushUsage({ day, keys }) : null
 })
 const accounts = new Accounts({ baseUrl: (env.ACCOUNT_URL ?? "http://127.0.0.1:8091").replace(/\/+$/, "") })
 
 // The day's counters go to the account service every few minutes (and the finished day at midnight), where the
-// owner's admin panel keeps the history. INTERNAL_TOKEN must match /etc/meetingly-cloud.env; without it, nothing is sent.
+// owner's admin panel keeps the history. INTERNAL_TOKEN must match /etc/hintily-cloud.env; without it, nothing is sent.
 const ACCOUNT_URL = (env.ACCOUNT_URL ?? "http://127.0.0.1:8091").replace(/\/+$/, "")
 const INTERNAL_TOKEN = (env.INTERNAL_TOKEN ?? "").trim()
 async function pushUsage(snapshot) {
@@ -125,10 +129,11 @@ server.on("upgrade", async (req, socket, head) => {
     if (!quotas.allowRequest(ip)) return rejectUpgrade(socket, 429, "Too many requests")
     const who = await identify(req, ip, url)
     if (who.error) return rejectUpgrade(socket, who.error.status, who.error.message)
+    if (!DEEPGRAM_API_KEY) return rejectUpgrade(socket, 503, "Cloud transcription is unavailable. Use on-device recognition.")
     const plan = PLANS[who.plan]
     // Only Unlimited includes cloud transcription; the app transcribes on the computer otherwise.
     if (!plan.audioMinutes) quotas.noteLimit(who.key, "cloud_transcription_plan")
-    if (!plan.audioMinutes) return rejectUpgrade(socket, 403, "Cloud transcription is part of Unlimited. Meetingly uses on-device recognition instead.")
+    if (!plan.audioMinutes) return rejectUpgrade(socket, 403, "Cloud transcription is part of Unlimited. Hintily uses on-device recognition instead.")
     if (quotas.used(who.key).audioMinutes >= plan.audioMinutes) {
       quotas.noteLimit(who.key, "audio_limit")
       return rejectUpgrade(socket, 429, "Daily transcription limit reached")
@@ -174,6 +179,7 @@ for (const sig of ["SIGINT", "SIGTERM"]) {
  * (no X-Meetingly-Client header) get the small guest allowance per IP until GUEST_UNTIL.
  */
 async function identify(req, ip, url) {
+  if (LOCAL_DEV && req.socket.remoteAddress === "127.0.0.1") return { key: "local:development", plan: "pro" }
   const token = String(req.headers["x-meetingly-account"] ?? url?.searchParams.get("account") ?? "").trim()
   const client = String(req.headers["x-meetingly-client"] ?? url?.searchParams.get("client") ?? "").trim()
   if (token) {
@@ -188,7 +194,7 @@ async function identify(req, ip, url) {
     return { key: `u:${account.userId}`, plan: planName(account.plan) }
   }
   if (!client && Date.now() < GUEST_UNTIL) return { key: `ip:${ip}`, plan: "guest" }
-  return { error: { status: 401, code: "account_required", message: "Create a free Meetingly account to use AI answers: Dashboard → Settings → Connect account." } }
+  return { error: { status: 401, code: "account_required", message: "Create a free Hintily account to use AI answers: Dashboard → Settings → Connect account." } }
 }
 
 async function usage(req, res, ip) {
@@ -198,7 +204,7 @@ async function usage(req, res, ip) {
   const weekly = WEEKLY[who.plan]
   const limits = { ...PLANS[who.plan], ...(weekly ? { answers: weekly.answers } : {}) }
   const used = { ...quotas.used(who.key), ...(weekly ? { answers: quotas.usedWeek(who.key).answers } : {}) }
-  json(res, 200, { plan: who.plan, limits, used, resetAt: quotas.resetAt(), ...(weekly ? { answersPer: "week", answersResetAt: quotas.weekResetAt() } : {}) })
+  json(res, 200, { plan: who.plan, limits, used, resetAt: quotas.resetAt(), ...(LOCAL_DEV ? { localDevelopment: true } : {}), ...(weekly ? { answersPer: "week", answersResetAt: quotas.weekResetAt() } : {}) })
 }
 
 async function chatCompletions(req, res, ip) {
@@ -245,7 +251,6 @@ async function chatCompletions(req, res, ip) {
     messages: body.messages,
     stream: Boolean(body.stream),
     max_completion_tokens: Math.min(Number.isFinite(requested) && requested > 0 ? Math.max(1, Math.floor(requested)) : MAX_TOKENS, MAX_TOKENS, spec.maxTokens),
-    ...(REASONING_EFFORT ? { reasoning_effort: REASONING_EFFORT } : {}),
     ...(body.stream ? { stream_options: { include_usage: true } } : {})
   }
   const models = modelsFor(MODELS, task === "auto" ? "answer" : task, who.plan)
@@ -265,7 +270,7 @@ async function chatCompletions(req, res, ip) {
         upstream = await fetch(`${up.base}/chat/completions`, {
           method: "POST",
           headers: { Authorization: `Bearer ${up.key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model, ...forwarded }),
+          body: JSON.stringify({ model, ...forwarded, ...(REASONING_EFFORT && /^(gpt-[56](?:[.-]|$)|o[1-9])/i.test(model) ? { reasoning_effort: REASONING_EFFORT } : {}) }),
           signal: AbortSignal.any([client.signal, AbortSignal.timeout(120_000)])
         })
       } catch (err) {
@@ -275,11 +280,16 @@ async function chatCompletions(req, res, ip) {
         continue
       }
       served = model
-      if (upstream.ok || last) break
+      if (upstream.ok || last || upstream.status === 401 || upstream.status === 403) break
       const detail = (await upstream.text().catch(() => "")).slice(0, 200)
       console.warn(`[relay] ${model} answered ${upstream.status} (${task || "chat"}), trying ${models[i + 1]}: ${detail}`)
     }
 
+    // Provider credential failures are relay configuration errors, never a desktop account failure.
+    if (upstream.status === 401 || upstream.status === 403) {
+      await upstream.body?.cancel().catch(() => {})
+      return json(res, 502, { error: { message: "The configured AI provider rejected the relay credentials.", code: "provider_auth" } })
+    }
     upstreamOk = upstream.ok
     res.writeHead(upstream.status, {
       "Content-Type": upstream.headers.get("content-type") ?? "application/json",
@@ -460,12 +470,12 @@ function rejectUpgrade(socket, status, message) {
 }
 
 function required(name) {
-  const v = env[name]
+  const v = env[name]?.trim()
   if (!v) {
     console.error(`[relay] ${name} is required`)
     process.exit(1)
   }
-  return v.trim()
+  return v
 }
 
 export { path }

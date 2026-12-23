@@ -2,7 +2,7 @@
 //! checks, and an update found then installs right away (before a meeting starts); while running it checks every few
 //! hours and downloads in the background, and that update installs when the app quits. Never mid-session.
 //! The feed is its own (download/rust/latest.json), so Electron installs are not touched by it.
-//! MEETINGLY_UPDATE_URL points the app at another feed.
+//! HINTILY_UPDATE_URL points the app at the configured Hintily feed.
 
 use crate::app::App;
 use serde_json::json;
@@ -10,7 +10,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-const FEED_URL: &str = "https://meetinglyai.com/download/rust/latest.json";
 const CHECK_INTERVAL: Duration = Duration::from_secs(4 * 60 * 60);
 /// An update ready this soon after launch installs right away: the app restarts on the new version.
 const LAUNCH_WINDOW: Duration = Duration::from_secs(10 * 60);
@@ -24,22 +23,29 @@ pub fn start(app: Arc<App>) {
     if cfg!(debug_assertions) || std::env::var("IGPT_SMOKE").is_ok() {
         return;
     }
+    let Ok(feed) = std::env::var("HINTILY_UPDATE_URL").or_else(|_| std::env::var("MEETINGLY_UPDATE_URL")) else { return };
+    if feed.trim().is_empty() {
+        return;
+    }
     let launched = Instant::now();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(3)).await;
         loop {
-            check(&app, launched).await;
+            check(&app, launched, &feed).await;
             tokio::time::sleep(CHECK_INTERVAL).await;
         }
     });
 }
 
-async fn check(app: &Arc<App>, launched: Instant) {
+async fn check(app: &Arc<App>, launched: Instant, feed: &str) {
     if PENDING.lock().unwrap().is_some() {
         return;
     }
-    let feed = std::env::var("MEETINGLY_UPDATE_URL").unwrap_or_else(|_| FEED_URL.into());
-    let updater = match feed.parse().map_err(|e: url::ParseError| e.to_string()).and_then(|u| app.handle.updater_builder().endpoints(vec![u]).map_err(|e| e.to_string())).and_then(|b| b.build().map_err(|e| e.to_string())) {
+    let mut builder = app.handle.updater_builder();
+    if let Ok(pubkey) = std::env::var("HINTILY_UPDATE_PUBKEY") {
+        builder = builder.pubkey(pubkey);
+    }
+    let updater = match feed.parse().map_err(|e: url::ParseError| e.to_string()).and_then(|u| builder.endpoints(vec![u]).map_err(|e| e.to_string())).and_then(|b| b.build().map_err(|e| e.to_string())) {
         Ok(u) => u,
         Err(e) => return crate::warn!("updater", "{e}"),
     };
@@ -53,8 +59,8 @@ async fn check(app: &Arc<App>, launched: Instant) {
         Ok(b) => b,
         Err(e) => return crate::warn!("updater", "download failed: {e}"),
     };
-    // MEETINGLY_UPDATE_DRYRUN=1: check, download and verify the signature, install nothing (testing the feed).
-    if std::env::var("MEETINGLY_UPDATE_DRYRUN").is_ok() {
+    // HINTILY_UPDATE_DRYRUN=1: check, download and verify the signature, install nothing (testing the feed).
+    if std::env::var("HINTILY_UPDATE_DRYRUN").or_else(|_| std::env::var("MEETINGLY_UPDATE_DRYRUN")).is_ok() {
         crate::info!("updater", "dry run: {} downloaded ({} bytes) and verified, not installed", update.version, bytes.len());
         return;
     }

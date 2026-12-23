@@ -23,6 +23,7 @@ import { resolveLocale } from "../../shared/i18n"
  */
 export class SettingsStore extends EventEmitter {
   private data: Settings
+  private removedLegacyKey = false
   private shortcutConflicts: ShortcutAction[] = []
 
   constructor(
@@ -33,6 +34,8 @@ export class SettingsStore extends EventEmitter {
     this.data = this.load()
     if (!this.data.deviceId) {
       this.data.deviceId = randomUUID().replace(/-/g, "")
+      this.persist()
+    } else if (this.removedLegacyKey) {
       this.persist()
     }
   }
@@ -59,7 +62,7 @@ export class SettingsStore extends EventEmitter {
     return this.data.deviceId
   }
 
-  /** The interface language: the system language when Meetingly speaks it, else English. */
+  /** The interface language: the system language when Hintily speaks it, else English. */
   uiLocale(): LanguageCode {
     return resolveLocale("auto", this.meta.locale ?? "en")
   }
@@ -85,8 +88,6 @@ export class SettingsStore extends EventEmitter {
       ...settings,
       // The device token never leaves the main process.
       cloud: settings.cloud ? { ...settings.cloud, token: "" } : null,
-      // Nor does the API key.
-      ownKey: settings.ownKey ? { baseUrl: settings.ownKey.baseUrl, model: settings.ownKey.model, hasKey: Boolean(settings.ownKey.key) } : null,
       version: this.meta.version,
       platform: this.meta.platform,
       uiLocale: this.uiLocale(),
@@ -102,7 +103,8 @@ export class SettingsStore extends EventEmitter {
           try { fs.chmodSync(this.file, 0o600); fs.chmodSync(path.dirname(this.file), 0o700) }
           catch { console.warn("[settings] could not tighten existing settings permissions") }
         }
-        const raw = JSON.parse(fs.readFileSync(this.file, "utf8")) as Partial<Settings> & { __v?: number }
+        const raw = JSON.parse(fs.readFileSync(this.file, "utf8")) as Partial<Settings> & { __v?: number; ownKey?: unknown }
+        this.removedLegacyKey = Object.hasOwn(raw, "ownKey")
         // v2: "microphone" used to be the silent default; nobody chose it. Move to mic + system.
         if ((raw.__v ?? 1) < 2 && raw.audioSource === "microphone") raw.audioSource = "both"
         // v3 (1.2.5): auto-answer became a Pro feature, off until turned on. It used to be on by default, so turn it
@@ -132,7 +134,10 @@ export class SettingsStore extends EventEmitter {
 
 const SETTINGS_VERSION = 3
 
-export function normalize(s: Settings): Settings {
+export function normalize(input: Settings & { ownKey?: unknown }): Settings {
+  // Older profiles may contain a customer key. Discard it before saving or exposing settings.
+  const { ownKey: _legacyKey, ...s } = input
+  void _legacyKey
   const squash = (t: string) => t.replace(/\s+/g, " ").trim()
   const prompts = (Array.isArray(s.prompts) && s.prompts.length > 0
     ? s.prompts.filter((p) => p && typeof p.id === "string" && typeof p.content === "string")
@@ -157,10 +162,6 @@ export function normalize(s: Settings): Settings {
     activePromptId,
     shortcuts,
     cloud: s.cloud && typeof s.cloud.token === "string" && s.cloud.token ? s.cloud : null,
-    ownKey:
-      s.ownKey && typeof s.ownKey.baseUrl === "string" && /^https?:\/\//i.test(s.ownKey.baseUrl) && typeof s.ownKey.model === "string" && s.ownKey.model
-        ? { baseUrl: s.ownKey.baseUrl, model: s.ownKey.model, key: typeof s.ownKey.key === "string" ? s.ownKey.key : "" }
-        : null,
     outputLanguage: LANGUAGES.some((l) => l.code === s.outputLanguage) ? s.outputLanguage : "en",
     audioLanguage: LANGUAGES.some((l) => l.code === s.audioLanguage) ? s.audioLanguage : "en",
     transcriptionEngine: s.transcriptionEngine === "cloud" ? "cloud" : "local",

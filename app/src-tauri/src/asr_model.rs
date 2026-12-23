@@ -181,7 +181,7 @@ impl AsrModel {
 }
 
 /// The second-pass models in the models folder: each downloaded once, the first time a meeting language needs it.
-/// MEETINGLY_REFINE=0 turns the second pass off.
+/// HINTILY_REFINE=0 turns the second pass off.
 pub struct RefineModels {
     parakeet: Arc<AsrModel>,
     qwen: Arc<AsrModel>,
@@ -207,7 +207,7 @@ impl RefineModels {
     }
 
     fn off() -> bool {
-        std::env::var("MEETINGLY_REFINE").as_deref() == Ok("0")
+        std::env::var("HINTILY_REFINE").or_else(|_| std::env::var("MEETINGLY_REFINE")).as_deref() == Ok("0")
     }
 
     /// The second pass for a meeting language when its model is on disk; otherwise None, and the download starts.
@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn a_file_of_the_right_size_is_ready() {
-        let dir = std::env::temp_dir().join(format!("meetingly-models-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hintily-models-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let m = AsrModel::new(dir.clone(), &ASR_MODEL);
         assert!(!m.is_ready());

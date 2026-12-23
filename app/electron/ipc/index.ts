@@ -3,7 +3,6 @@ import type { InvokeChannel, InvokeMap } from "../../shared/ipc"
 import type { ChatService } from "../services/chat"
 import type { CloudSync } from "../services/cloud"
 import type { PlanService } from "../services/plan"
-import type { OwnKeyService } from "../services/ownKey"
 import type { Logger } from "../services/logger"
 import type { MeetingStore } from "../services/meetings"
 import type { ReportGenerator } from "../services/reports"
@@ -26,7 +25,6 @@ export interface IpcDeps {
   logger: Logger
   cloud: CloudSync
   plan: PlanService
-  ownKey: OwnKeyService
   transcripts: { reveal: () => void }
 }
 
@@ -51,17 +49,8 @@ function registerHandler<K extends InvokeChannel>(channel: K, fn: Handler<K>, wi
   })
 }
 
-let ownKeyFormPending = false
-
-/** The tray's "Use your own API key…": the panel on Answers with the own-key form open. */
-export function openOwnKeyForm(windows: WindowManager): void {
-  ownKeyFormPending = true
-  windows.showPanel("answers")
-  windows.send("chat", "ownkey:open", undefined)
-}
-
 export function registerIpc(deps: IpcDeps): void {
-  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts } = deps
+  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, transcripts } = deps
   const handle = <K extends InvokeChannel>(channel: K, fn: Handler<K>) => registerHandler(channel, fn, windows)
 
   // Settings
@@ -143,22 +132,6 @@ export function registerIpc(deps: IpcDeps): void {
   handle("plan:refresh", () => plan.refresh())
   handle("plan:upgrade", () => cloud.openWeb("billing"))
 
-  // Your own API key
-  handle("ownkey:models", (_e, input) => ownKey.models(input))
-  handle("ownkey:save", async (_e, input) => {
-    await ownKey.save(input)
-    return settings.view()
-  })
-  handle("ownkey:pending", () => {
-    const pending = ownKeyFormPending
-    ownKeyFormPending = false
-    return pending
-  })
-  handle("ownkey:clear", () => {
-    ownKey.clear()
-    return settings.view()
-  })
-
   /** The panel is wider while the suggestions rail shows (during a session, setting on). */
   const fitPanel = () => windows.setPanelExtra(suggestionsVisible(settings.get(), session.state().status) ? SUGGESTIONS_WIDTH : 0)
 
@@ -195,7 +168,7 @@ export function registerIpc(deps: IpcDeps): void {
   chat.on("message", (message) => {
     if (message.role === "assistant") plan.refreshSoon()
   })
-  const identity = (s: ReturnType<SettingsStore["get"]>) => `${s.cloud?.token ?? ""}|${s.ownKey ? "own" : ""}`
+  const identity = (s: ReturnType<SettingsStore["get"]>) => s.cloud?.token ?? ""
   let lastIdentity = identity(settings.get())
   settings.onChange((s) => {
     if (identity(s) !== lastIdentity) {

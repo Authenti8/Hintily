@@ -97,7 +97,7 @@ pub struct ChatDeps {
     pub session: Arc<dyn SessionView>,
     pub capture: CaptureFn,
     pub hide_for_capture: Option<HideFn>,
-    /// Whether hands-free answering is available now (Pro, Unlimited or the user's own key); always, when not given.
+    /// Whether hands-free answering is available now (Lite, Pro and Unlimited); always, when not given.
     pub can_auto_answer: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 

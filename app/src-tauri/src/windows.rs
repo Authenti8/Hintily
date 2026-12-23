@@ -370,7 +370,7 @@ impl WindowManager {
             init.push_str("\ndocument.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { transition: none !important; }'; document.head.appendChild(s) });");
         }
         let w = WebviewWindowBuilder::new(&self.app, kind, WebviewUrl::App("index.html".into()))
-            .title("Meetingly")
+            .title("Hintily")
             .inner_size(sp.width + extra, sp.height)
             .min_inner_size(sp.min_w + extra, sp.min_h)
             .max_inner_size(sp.max_w + extra, sp.max_h)

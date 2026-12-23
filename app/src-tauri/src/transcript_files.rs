@@ -1,4 +1,4 @@
-//! Every session is also a plain text file (Documents/Meetingly), readable without an account and without any AI
+//! Every session is also a plain text file (Documents/Hintily), readable without an account and without any AI
 //! (port of electron/services/transcriptFiles.ts). Saved every minute while listening; a crash loses at most a minute.
 
 use crate::i18n::tv;

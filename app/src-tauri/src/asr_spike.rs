@@ -1,6 +1,6 @@
 //! Step 1 spike: the speech model from Rust, in its own process. Plays a WAV file (16 kHz mono 16-bit) as the
 //! "them" channel through a worker started from this executable, and prints what comes back with timings.
-//!   meetingly.exe --asr-spike <file.wav> <libDir> <modelPath> [language]
+//!   hintily.exe --asr-spike <file.wav> <libDir> <modelPath> [language]
 
 use crate::asr::{write_frame, FRAME_AUDIO, FRAME_START, FRAME_STOP};
 use serde_json::json;

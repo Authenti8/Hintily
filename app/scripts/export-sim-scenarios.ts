@@ -1,4 +1,4 @@
-// Writes the auto-answer simulator's scenarios as JSON for the Rust simulator (meetingly.exe --chat-sim).
+// Writes the auto-answer simulator's scenarios as JSON for the Rust simulator (hintily.exe --chat-sim).
 import { writeFileSync } from "node:fs"
 import { SCENARIOS, HOLDOUT, FINAL, UNPUNCTUATED, QUALITY } from "./autoanswer-sim"
 

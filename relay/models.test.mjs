@@ -22,7 +22,7 @@ test("old builds without a task, or an unknown task, get the default", () => {
 test("no fallback configured, or the fallback is the same model: one attempt", () => {
   assert.deepEqual(modelsFor(modelConfig({ DEFAULT_MODEL: "gpt-5.6-luna" }), "answer"), ["gpt-5.6-luna"])
   assert.deepEqual(modelsFor(modelConfig({ DEFAULT_MODEL: "gpt-5.5", FALLBACK_MODEL: "gpt-5.5" }), "answer"), ["gpt-5.5"])
-  assert.deepEqual(modelsFor(modelConfig({}), "answer"), ["gpt-5.6-luna"])
+  assert.deepEqual(modelsFor(modelConfig({}), "answer"), ["gpt-6-luna"])
 })
 
 test("plans get their own models; a task override wins over the plan, a plan+task override over both", () => {

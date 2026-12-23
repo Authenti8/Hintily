@@ -11,7 +11,7 @@ const run = promisify(execFile)
 
 export interface MacUpdate {
   version: string
-  /** The unpacked Meetingly.app, ready to take the installed one's place. */
+  /** The unpacked Hintily.app, ready to take the installed one's place. */
   app: string
 }
 
@@ -28,7 +28,7 @@ export class MacUpdater {
   constructor(private readonly feedUrl: string) {}
 
   /**
-   * The installed bundle (…/Meetingly.app), or null when it can't be replaced in place: run from the dmg,
+   * The installed bundle (…/Hintily.app), or null when it can't be replaced in place: run from the dmg,
    * moved by macOS to a random read-only path (App Translocation), or in a folder this user can't write.
    */
   bundlePath(): string | null {

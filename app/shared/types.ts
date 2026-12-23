@@ -128,7 +128,7 @@ export type Shortcuts = Record<ShortcutAction, string>
 
 /**
  * Plain Ctrl/Cmd chords where they're free (owner's decision). Global shortcuts take the key from every
- * other app while Meetingly runs, so Toggle chat is Ctrl+Shift+C rather than Ctrl+C (which must keep
+ * other app while Hintily runs, so Toggle chat is Ctrl+Shift+C rather than Ctrl+C (which must keep
  * copying everywhere); Ctrl+arrows no longer jump by word elsewhere. Users rebind them on the web dashboard.
  */
 export const DEFAULT_SHORTCUTS: Shortcuts = {
@@ -191,7 +191,7 @@ export interface Settings {
   suggestions: boolean
   /**
    * Nothing from a meeting leaves this computer: transcription runs here, no report is made and meetings don't sync
-   * to the account (only the .txt in Documents/Meetingly). Answers the user asks for still go to the AI. Not synced.
+   * to the account (only the .txt in Documents/Hintily). Answers the user asks for still go to the AI. Not synced.
    */
   keepMeetingsLocal: boolean
   stealth: boolean
@@ -201,38 +201,7 @@ export interface Settings {
   shortcuts: Shortcuts
   /** Linked account for sync; null when the app runs standalone. */
   cloud: import("./cloud").CloudAccount | null
-  /** The user's own OpenAI-compatible endpoint; when set, AI requests go there instead of the relay. Never synced. */
-  ownKey: OwnKey | null
 }
-
-export interface OwnKey {
-  /** Base URL of an OpenAI-compatible API, e.g. https://api.openai.com/v1. */
-  baseUrl: string
-  model: string
-  /** Encrypted with the OS keychain; saving a key requires a secure keychain. Empty for local endpoints without keys. */
-  key: string
-}
-
-/** What the renderer sees: never the key itself, only whether one is saved. */
-export interface OwnKeyView {
-  baseUrl: string
-  model: string
-  hasKey: boolean
-}
-
-/** What the own-key form sends. An empty key keeps the saved one (editing only the model), or means none (Ollama). */
-export interface OwnKeyInput {
-  baseUrl: string
-  key: string
-  model?: string
-}
-
-/** One-click endpoints in the own-key form. Ollama runs models on this computer and needs no key. */
-export const OWN_KEY_PRESETS = [
-  { label: "OpenAI", baseUrl: "https://api.openai.com/v1" },
-  { label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1" },
-  { label: "Ollama", baseUrl: "http://localhost:11434/v1" }
-] as const
 
 export const DEFAULT_SYSTEM_PROMPT = `You are a real-time assistant for meetings and interviews. Give the actual answer to what was asked, in words the user can say out loud right now.
 
@@ -301,7 +270,7 @@ export const DEFAULT_SETTINGS: Settings = {
   audioSource: "both",
   transcriptionEngine: "local",
   audioDeviceId: "",
-  // Off until the user turns it on; it needs Pro or Unlimited, or the user's own key (autoAnswerAllowed).
+  // Off until the user turns it on; it needs Pro or Unlimited, (autoAnswerAllowed).
   autoAnswer: "off",
   answerLength: "auto",
   // Off until turned on (the button left of the panel's close button), so a session can be a plain transcript.
@@ -312,16 +281,14 @@ export const DEFAULT_SETTINGS: Settings = {
   prompts: [DEFAULT_PROMPT],
   activePromptId: DEFAULT_PROMPT.id,
   shortcuts: DEFAULT_SHORTCUTS,
-  cloud: null,
-  ownKey: null
+  cloud: null
 }
 
 /** Settings as seen by the renderer, plus resolved facts about the environment. */
-export interface SettingsView extends Omit<Settings, "ownKey"> {
-  ownKey: OwnKeyView | null
+export interface SettingsView extends Settings {
   version: string
   platform: string
-  /** The interface language in use: the system language when Meetingly speaks it, else English. */
+  /** The interface language in use: the system language when Hintily speaks it, else English. */
   uiLocale: LanguageCode
   /** Shortcuts that could not be registered because another app owns them. */
   shortcutConflicts: ShortcutAction[]
@@ -478,10 +445,11 @@ export interface PlanUsage {
 /** The account's plan and today's usage, as the relay counts it. */
 export interface PlanState {
   /**
-   * signed-out: no account linked (or its sign-in expired); offline: the relay could not be reached;
-   * own-key: answers go to the user's own endpoint, so the relay's plan doesn't apply.
+   * signed-out: no account linked (or its sign-in expired); offline: the relay could not be reached.
    */
-  status: "unknown" | "signed-out" | "ok" | "offline" | "own-key"
+  status: "unknown" | "signed-out" | "ok" | "offline"
+  /** The loopback-only development relay is in use. */
+  localDevelopment?: boolean
   plan?: PlanName
   used?: PlanUsage
   limits?: PlanUsage
@@ -492,11 +460,10 @@ export interface PlanState {
 }
 
 /**
- * Hands-free answering is part of Lite, Pro and Unlimited. With the user's own key it always works (the relay isn't
- * involved); signed out, offline or not known yet, it doesn't. Free users press Answer instead.
+ * Hands-free answering is part of Lite, Pro and Unlimited. Free users press Answer instead.
  */
 export function autoAnswerAllowed(plan: PlanState): boolean {
-  return plan.status === "own-key" || (plan.status === "ok" && (plan.plan === "lite" || plan.plan === "pro" || plan.plan === "unlimited"))
+  return plan.status === "ok" && (plan.plan === "lite" || plan.plan === "pro" || plan.plan === "unlimited")
 }
 
 /** What the updater is doing, for the toolbar: installing (the app restarts in a moment), or stuck. */

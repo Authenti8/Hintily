@@ -209,7 +209,7 @@ async function getSystemStream(): Promise<MediaStream> {
 function permissionHint(): string {
   switch (api.platform) {
     case "darwin":
-      return "Microphone access was denied. Allow Meetingly in System Settings → Privacy & Security → Microphone."
+      return "Microphone access was denied. Allow Hintily in System Settings → Privacy & Security → Microphone."
     case "win32":
       return "Microphone access was denied. Allow it in Windows Settings → Privacy → Microphone."
     default:
@@ -220,7 +220,7 @@ function permissionHint(): string {
 function systemAudioHint(): string {
   switch (api.platform) {
     case "darwin":
-      return "System audio needs macOS 13 or newer and Screen & System Audio Recording permission for Meetingly (System Settings → Privacy & Security). On older macOS, install BlackHole and pick it as the microphone."
+      return "System audio needs macOS 13 or newer and Screen & System Audio Recording permission for Hintily (System Settings → Privacy & Security). On older macOS, install BlackHole and pick it as the microphone."
     case "linux":
       return "On Linux, pick the \"Monitor of …\" input device in Settings to capture system audio."
     default:

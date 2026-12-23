@@ -8,7 +8,6 @@ import type {
   Meeting,
   ScreenshotResult,
   SessionState,
-  OwnKeyInput,
   Settings,
   SettingsView,
   PlanState,
@@ -88,14 +87,6 @@ export interface InvokeMap {
   /** Open the account's plan page in the browser (signed in when the account is linked). */
   "plan:upgrade": () => void
 
-  /** The models an OpenAI-compatible endpoint offers (empty key: the saved one, or none). */
-  "ownkey:models": (input: OwnKeyInput) => string[]
-  /** Check the endpoint, key and model with one tiny request, then use them for every AI request. */
-  "ownkey:save": (input: OwnKeyInput) => SettingsView
-  "ownkey:clear": () => SettingsView
-  /** True once after the tray asked for the own-key form (the panel takes it when it loads). */
-  "ownkey:pending": () => boolean
-
   /** Rust app only: audio is captured natively; the panel starts and stops it and gets levels (audio:levels). */
   "audio:start": (opts: { source: string; deviceId: string }) => { warnings: string[] }
   "audio:stop": () => void
@@ -120,8 +111,6 @@ export interface EventMap {
   "cloud:state": CloudState
   "plan:state": PlanState
   "update:state": UpdateState
-  /** The tray asked for the own-key form. */
-  "ownkey:open": undefined
   /** Rust app only: input levels while capturing, 0..1, null for a side not captured. */
   "audio:levels": { microphone: number | null; system: number | null }
 }
@@ -172,10 +161,6 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "plan:state",
   "plan:refresh",
   "plan:upgrade",
-  "ownkey:models",
-  "ownkey:save",
-  "ownkey:clear",
-  "ownkey:pending",
   "audio:start",
   "audio:stop",
   "audio:devices"
@@ -198,7 +183,6 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "cloud:state",
   "plan:state",
   "update:state",
-  "ownkey:open"
 ]
 
 /** Shape exposed on `window.api` by the preload script. */

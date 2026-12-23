@@ -24,11 +24,11 @@ jobs:
         include:
           - name: macOS (Apple Silicon + Intel)
             os: macos-15
-            artifact: meetingly-mac
+            artifact: hintily-mac
             package: npx electron-builder --mac --arm64 --x64 --publish never -c.mac.identity=-
           - name: Linux (AppImage + deb)
             os: ubuntu-22.04
-            artifact: meetingly-linux
+            artifact: hintily-linux
             package: npx electron-builder --linux AppImage deb --x64 --publish never
     runs-on: ${{ matrix.os }}
     defaults:
@@ -49,7 +49,13 @@ jobs:
       - name: Package
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: ${{ matrix.package }}
+          HINTILY_DOWNLOAD_URL: ${{ vars.HINTILY_DOWNLOAD_URL }}
+        run: |
+          if [ -n "$HINTILY_DOWNLOAD_URL" ]; then
+            ${{ matrix.package }} -c.publish.provider=generic -c.publish.url="$HINTILY_DOWNLOAD_URL"
+          else
+            ${{ matrix.package }}
+          fi
       - name: Record source revision
         run: |
           node -e "require('fs').writeFileSync('release/build-info.json', JSON.stringify({commit: process.env.GITHUB_SHA, version: require('./package.json').version, platform: process.platform, runId: process.env.GITHUB_RUN_ID}, null, 2))"

@@ -3,7 +3,7 @@ import { Camera, Captions, Check, EyeOff, MessageSquare, Mic, Pause, Play, Power
 import { DEFAULT_SHORTCUTS } from "@shared/types"
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
-import { useCloudState, useElapsed, useEvent, useFitWindow, useSessionState, useSettings, useWindowsState } from "@/lib/hooks"
+import { useCloudState, useElapsed, useEvent, useFitWindow, usePlanState, useSessionState, useSettings, useWindowsState } from "@/lib/hooks"
 import type { PanelTab, UpdateState } from "@shared/types"
 import { Button } from "@/components/ui/button"
 import { Dot } from "@/components/ui/badge"
@@ -16,18 +16,18 @@ export function MainWindow() {
   const windows = useWindowsState()
   const [settings] = useSettings()
   const cloud = useCloudState()
+  const plan = usePlanState()
   const KEYS = settings?.shortcuts ?? DEFAULT_SHORTCUTS
-  // Not linked to an account (and not on an own API key): a quiet way in, next to the other buttons.
-  const signedOut = settings !== null && !settings.ownKey && (cloud.status === "off" || cloud.status === "linking" || cloud.status === "error")
+  const signedOut = settings !== null && plan.status === "signed-out"
   const elapsed = useElapsed(session.startedAt)
   const [error, setError] = useState<string | null>(null)
   const [update, setUpdate] = useState<UpdateState | null>(null)
   useEvent("update:state", setUpdate)
   const updateNotice =
     update?.status === "installing"
-      ? t("Updating Meetingly to {version}…", { version: update.version ?? "" })
+      ? t("Updating Hintily to {version}…", { version: update.version ?? "" })
       : update?.status === "needs-move"
-        ? t("Move Meetingly to the Applications folder to get updates.")
+        ? t("Move Hintily to the Applications folder to get updates.")
         : null
 
   const run = async (action: () => Promise<unknown>) => {
@@ -47,7 +47,7 @@ export function MainWindow() {
     })
   const finish = () =>
     run(async () => {
-      // Every finished session becomes a meeting and a .txt in Documents/Meetingly. Signed in, its report shows on
+      // Every finished session becomes a meeting and a .txt in Documents/Hintily. Signed in, its report shows on
       // the web dashboard's Meetings page; otherwise (or kept on this computer) the file manager opens on the .txt.
       const meeting = await api.invoke("session:finish")
       if (!meeting) return
@@ -140,7 +140,7 @@ export function MainWindow() {
 
         <Divider />
 
-        <Button variant="ghost" size="icon" className="text-rose-300/80 hover:text-rose-300" onClick={() => api.invoke("app:quit")} title={t("Quit Meetingly")}>
+        <Button variant="ghost" size="icon" className="text-rose-300/80 hover:text-rose-300" onClick={() => api.invoke("app:quit")} title={t("Quit Hintily")}>
           <Power className="h-4 w-4" />
         </Button>
         <Grip />

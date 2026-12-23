@@ -29,7 +29,7 @@ export function modelConfig(env) {
       if (model) perPlanTask[`${plan}:${task}`] = model
     }
   }
-  return { default: clean(env.DEFAULT_MODEL) || "gpt-5.6-luna", fallback: clean(env.FALLBACK_MODEL), perTask, perPlan, perPlanTask, fallbackPerPlan }
+  return { default: clean(env.DEFAULT_MODEL) || "gpt-6-luna", fallback: clean(env.FALLBACK_MODEL), perTask, perPlan, perPlanTask, fallbackPerPlan }
 }
 
 /** Models to try in order: plan+task, then task, then plan, then the default; the fallback last. */

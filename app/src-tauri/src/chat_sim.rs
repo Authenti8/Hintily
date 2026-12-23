@@ -1,6 +1,6 @@
 //! The auto-answer simulator (scripts/autoanswer-sim.ts) for the Rust chat code: scripted "them" utterances with
 //! real pauses through the Rust ChatService and the real model, counting answers per scenario. Dev tool only.
-//!   meetingly.exe --chat-sim <scenarios.json> [runs] [gapMs] [set: all|quality]
+//!   hintily.exe --chat-sim <scenarios.json> [runs] [gapMs] [set: all|quality]
 //! Env: UPSTREAM_BASE_URL, UPSTREAM_API_KEY, SIM_MODEL (default gpt-5.6-luna), SIM_MS_PER_CHAR (55), SIM_PARALLEL (6).
 
 use crate::chat::{Capture, ChatDeps, ChatService, ChatSettings, SessionView, Utterance};

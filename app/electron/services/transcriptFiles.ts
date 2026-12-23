@@ -5,8 +5,8 @@ import { t } from "../../shared/i18n"
 import { formatTranscript } from "./session"
 
 /**
- * Every session is also written as a plain text file (Documents/Meetingly by default), so the transcript is there
- * to read, search and copy without an account and without any AI: Meetingly works as a transcription tool on its
+ * Every session is also written as a plain text file (Documents/Hintily by default), so the transcript is there
+ * to read, search and copy without an account and without any AI: Hintily works as a transcription tool on its
  * own. The app's own copy (meetings.json) stays the source of truth.
  *
  * `previous` is the file this session already wrote (it is saved every minute while listening): it is rewritten,

@@ -1,6 +1,6 @@
 //! Line-oriented log file (port of electron/services/logger.ts), so a failed session can be diagnosed afterwards.
 //! Appended and flushed per line: a crash keeps everything up to it. Secrets are redacted before anything is
-//! written. Same file as the Electron app: <userData>/logs/meetingly.log, rotated at 5 MB, 3 kept.
+//! written. Same file as the Electron app: <userData>/logs/hintily.log, rotated at 5 MB, 3 kept.
 
 use regex::Regex;
 use serde_json::Value;
@@ -163,7 +163,7 @@ mod tests {
     #[test]
     fn writes_lines_and_redacts_secrets() {
         let dir = std::env::temp_dir().join(format!("meetingly-log-{}", std::process::id()));
-        let file = dir.join("logs").join("meetingly.log");
+        let file = dir.join("logs").join("hintily.log");
         let logger = Logger::new(file.clone(), Level::Info);
         logger.write(Level::Info, "test", "key sk-abcdefgh12345678901234 and Bearer abcdef123456789", None);
         logger.write(Level::Debug, "test", "hidden", None);

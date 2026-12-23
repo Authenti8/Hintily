@@ -71,7 +71,7 @@ describe("describeRelayError", () => {
     const unlimited = Object.assign(new Error("429 x"), { status: 429, error: { code: "answers_limit", plan: "unlimited", limit: 2000, message: "(relay English)" } })
     expect(describeRelayError(unlimited)).toMatch(/fair-use limit/)
     const signIn = Object.assign(new Error("401 x"), { status: 401, error: { code: "account_required", message: "(relay English)" } })
-    expect(describeRelayError(signIn)).toMatch(/free Meetingly account/)
+    expect(describeRelayError(signIn)).toMatch(/free Hintily account/)
   })
 
   it("unknown codes from a newer relay fall back to its own words", () => {

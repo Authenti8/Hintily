@@ -286,8 +286,7 @@
       "moveUp": "CommandOrControl+Up",
       "moveDown": "CommandOrControl+Down"
     },
-    "cloud": null,
-    "ownKey": null
+    "cloud": null
   },
   "quickActions": [
     {
@@ -306,21 +305,7 @@
       "prompt": "Recap the conversation so far: what was discussed, what was decided, what is still open."
     }
   ],
-  "ownKeyPresets": [
-    {
-      "label": "OpenAI",
-      "baseUrl": "https://api.openai.com/v1"
-    },
-    {
-      "label": "OpenRouter",
-      "baseUrl": "https://openrouter.ai/api/v1"
-    },
-    {
-      "label": "Ollama",
-      "baseUrl": "http://localhost:11434/v1"
-    }
-  ],
-  "cloudUrl": "https://account.meetinglyai.com",
+  "cloudUrl": "http://127.0.0.1:8091",
   "cloudSettingKeys": [
     "outputLanguage",
     "audioLanguage",
@@ -376,10 +361,6 @@
     "plan:state",
     "plan:refresh",
     "plan:upgrade",
-    "ownkey:models",
-    "ownkey:save",
-    "ownkey:clear",
-    "ownkey:pending",
     "audio:start",
     "audio:stop",
     "audio:devices"
@@ -400,7 +381,6 @@
     "audio:levels",
     "cloud:state",
     "plan:state",
-    "update:state",
-    "ownkey:open"
+    "update:state"
   ]
 }
